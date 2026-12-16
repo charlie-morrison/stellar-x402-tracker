@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation check: break classify.py / horizon.py one way at a time on a temp copy; that module's offline test must
+"""Mutation check: break classify.py / horizon.py / bazaar.py one way at a time on a temp copy; that module's offline test must
 fail for every mutant. Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails."""
 import shutil
 import subprocess
@@ -37,10 +37,18 @@ MUTANTS = [
     ("key without change index", "horizon.py", "tx=f\"{tx_hash}:{i}:{j}\"", "tx=f\"{tx_hash}:{i}\""),
     ("payer/payee swapped", "horizon.py", "payer=ch[\"from\"], payee=ch[\"to\"]", "payer=ch[\"to\"], payee=ch[\"from\"]"),
     ("facilitator lost", "horizon.py", "facilitator=op.get(\"source_account\", \"\")", "facilitator=\"\""),
+    ("bazaar: checksum skipped", "bazaar.py", "return crc16_xmodem(raw[:33]) == int.from_bytes(raw[33:], \"little\")", "return True"),
+    ("bazaar: checksum byte order", "bazaar.py", "int.from_bytes(raw[33:], \"little\")", "int.from_bytes(raw[33:], \"big\")"),
+    ("bazaar: crc polynomial", "bazaar.py", "^ 0x1021)", "^ 0x8005)"),
+    ("bazaar: version byte unchecked", "bazaar.py", "if len(raw) != 35 or raw[0] != STRKEY_VERSION[addr[0]]:", "if len(raw) != 35:"),
+    ("bazaar: any network", "bazaar.py", "if not net.startswith(\"stellar:\"):", "if False:"),
+    ("bazaar: bad payTo kept", "bazaar.py", "if not valid_strkey(pay):", "if False:"),
+    ("bazaar: resources repeated", "bazaar.py", "if url not in res:", "if True:"),
+    ("bazaar: resource lines not comments", "bazaar.py", "lines += [f\"#   {u}\"", "lines += [f\"   {u}\""),
 ]
 
 
-TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py"}
+TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "bazaar.py": "test_bazaar.py"}
 
 
 def run(root, src):
@@ -52,7 +60,7 @@ def main():
     bad = 0
     with tempfile.TemporaryDirectory(prefix=".mut-", dir=HERE) as td:
         root = Path(td)
-        for f in ("classify.py", "horizon.py", "test_classify.py", "test_horizon.py"):
+        for f in ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py"):
             shutil.copy(HERE / f, root / f)
         shutil.copytree(HERE / "fixtures", root / "fixtures")
         for src in TESTS:

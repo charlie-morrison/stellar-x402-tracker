@@ -27,11 +27,24 @@ python3 index.py --network stellar:testnet --signer <facilitator G...> --listed 
 ```
 
 `--listed` is a file with x402 `payTo` addresses, one per line. Without it every clean row is labelled `relay`,
-because the tracker will not guess.
+because the tracker will not guess. `bazaar.py` builds those files from the public x402 Bazaar (the CDP discovery
+API, no key): it reads every listed resource, keeps the `stellar:*` payment options, checks each `payTo` is a valid
+Stellar address (strkey version and checksum), and writes `listed/listed-stellar-pubnet.txt` and
+`listed/listed-stellar-testnet.txt`, with the resources that pay each address as `#` comments.
 
-One live run on mainnet (16.12.2026 12:16 UTC, the fee account's last 30 transactions, 11.12 23:58 to 16.12 10:29
-UTC): 23 relayed transfers, 4 of them self-transfers, 19 clean, 0.1534732 USDC in total, 4 payers, 5 payees,
-0 contract (C…) payers. Traffic is thin: those 30 transactions cover four and a half days.
+```sh
+python3 bazaar.py --out listed
+python3 index.py --network stellar:pubnet --signer GA5SXMFJ… --listed listed/listed-stellar-pubnet.txt
+```
+
+One live run on mainnet (16.12.2026 12:46 UTC, the fee account's last 60 transactions, 11.12 21:28 to 16.12
+10:29 UTC, with the Bazaar list): 53 relayed transfers. 34 of them (64%) were self-transfers. Of the 19 clean ones,
+16 went to a Bazaar-listed x402 seller (0.0850000 USDC) and 3 were plain relayed transfers (0.0684732 USDC);
+4 payers, 5 payees, 0 contract (C…) payers. Traffic is thin: 60 transactions cover four and a half days.
+
+The Bazaar crawl the same day read 53,088 rows for a reported total of 52,545 and found 10 `stellar:pubnet` payees,
+none on testnet. The list grew while it was being read, and offset paging can then repeat or skip rows; payees are
+deduplicated, so a repeat is harmless, but a seller listed during the crawl can be missed until the next run.
 
 ## How it works
 
@@ -46,19 +59,18 @@ UTC): 23 relayed transfers, 4 of them self-transfers, 19 clean, 0.1534732 USDC i
 ## Tests
 
 ```sh
-python3 test_classify.py && python3 test_horizon.py
+python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
 python3 mutants.py
 ```
 
 The tests run offline; their fixture is a real testnet settlement. `mutants.py` breaks the code on purpose, and
 every broken copy must fail a test.
 
-Status on 16.12.2026: both test files pass and 25/25 mutants are caught.
+Status on 16.12.2026: all three test files pass and 33/33 mutants are caught (re-checked after the last change).
 
 ## Status and limits
 
-- Early: command line only. Next come paging with a resumable cursor, the list of x402 sellers from the public
-  x402 catalogue for `--listed`, daily storage and a static page.
+- Early: command line only. Next come paging with a resumable cursor, daily storage and a static page.
 - It reads only what a known facilitator relayed. Payments that skip a facilitator are not seen.
 - No smart-account (policy) payers have shown up so far, on mainnet or testnet, so there is no column for them yet.
 
