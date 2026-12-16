@@ -46,9 +46,12 @@ UTC): 23 relayed transfers, 4 of them self-transfers, 19 clean, 0.1534732 USDC i
 ## Tests
 
 ```sh
-python3 test_classify.py && python3 test_horizon.py   # offline; the fixture is a real testnet settlement
-python3 mutants.py                                    # breaks the code on purpose; every broken copy must fail a test
+python3 test_classify.py && python3 test_horizon.py
+python3 mutants.py
 ```
+
+The tests run offline; their fixture is a real testnet settlement. `mutants.py` breaks the code on purpose, and
+every broken copy must fail a test.
 
 Status on 16.12.2026: both test files pass and 25/25 mutants are caught.
 
