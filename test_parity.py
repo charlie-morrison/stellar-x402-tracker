@@ -14,6 +14,7 @@ import subprocess
 import unittest
 
 import classify
+import history
 import horizon
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -79,8 +80,8 @@ class Parity(unittest.TestCase):
         self.assertEqual(js({"op": "fmt", "units": [str(u) for u in units]}), [classify.fmt_amount(u) for u in units])
 
     def test_synthetic_ops(self):
-        def ch(frm, to, amt, code="USDC", kind="transfer"):
-            return {"type": kind, "from": frm, "to": to, "amount": amt, "asset_code": code}
+        def ch(frm, to, amt, code="USDC", kind="transfer", issuer=horizon.ISSUERS[("stellar:pubnet", "USDC")]):
+            return {"type": kind, "from": frm, "to": to, "amount": amt, "asset_code": code, "asset_issuer": issuer}
         ops = [
             {"type": "invoke_host_function", "transaction_successful": True, "source_account": "GFACIL",
              "asset_balance_changes": [ch("GA", "GB", "0.0100000"), ch("GB", "GC", "1.5")]},
@@ -89,7 +90,7 @@ class Parity(unittest.TestCase):
             {"type": "payment", "transaction_successful": True, "asset_balance_changes": [ch("GA", "GE", "3")]},
             {"type": "invoke_host_function", "transaction_successful": True, "source_account": "GFACIL2",
              "asset_balance_changes": [ch("", "GF", "4", kind="mint"), ch("GA", "GG", "5", code="EURC"),
-                                       ch("GH", "GI", "0.0000001")]},
+                                       ch("GH", "GI", "0.0000001"), ch("GA", "GJ", "7", issuer="GDFAKE")]},
             {"type": "invoke_host_function", "transaction_successful": True},
         ]
         want = [dict(dataclasses.asdict(r), amount=str(r.amount))
@@ -103,6 +104,17 @@ class Parity(unittest.TestCase):
         want = sorted({x.strip() for x in text.splitlines() if x.strip() and not x.startswith("#")})  # as index.py
         self.assertTrue(want)
         self.assertEqual(js({"op": "listed", "text": text}), want)
+
+    def test_months(self):
+        with open(os.path.join(HERE, "data", "stellar-pubnet", "daily.json")) as f:
+            real = json.load(f)
+        # insertion order on purpose not sorted: December first
+        synth = {"2026-12-01": {"x402": 1, "x402_volume": "1.5"}, "2026-11-30": {"x402": 2, "x402_volume": "0.0030000"},
+                 "2026-11-02": {"x402": 0, "x402_volume": "0.0000000"}, "2026-12-31": {"x402": 4, "x402_volume": "0.0000001"}}
+        for daily in (real, synth):
+            want = [[m, c, str(v)] for m, c, v in history.months(daily)]
+            self.assertTrue(want)
+            self.assertEqual(js({"op": "months", "daily": daily}), want)
 
     def test_amount_text(self):
         texts = ["0.0100000", "1", "1.5", "0.0000001", "-2.0000000", "123456789.1234567", "0.00000001", "",

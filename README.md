@@ -62,15 +62,39 @@ The Bazaar crawl the same day read 53,088 rows for a reported total of 52,545 an
 none on testnet. The list grew while it was being read, and offset paging can then repeat or skip rows; payees are
 deduplicated, so a repeat is harmless, but a seller listed during the crawl can be missed until the next run.
 
+## History of the listed sellers
+
+`index.py` reads a facilitator's latest transactions, one request per transaction, so it cannot afford the whole
+past. `history.py` reads from the other side: for each Bazaar-listed seller it pages through
+`/accounts/<seller>/operations?join=transactions` (200 operations a request, each with its decoded transfers and
+its transaction) and keeps a row only if it is a successful contract call that moves **Circle's** USDC (issuer
+`GA5ZSEJY…KZVN`, not any asset named USDC) to that seller, in a transaction whose fee the facilitator paid. A seller
+swapping on a DEX pays its own fee, so its swap output is not counted. Cursors are saved after every page, so a rerun
+continues where the last one stopped, and rows keep the same `<tx>:<op>:<change>` keys as `index.py`.
+
+```sh
+python3 history.py --network stellar:pubnet --listed listed/listed-stellar-pubnet.txt --data data
+```
+
+It writes `data/stellar-pubnet/payments.jsonl`, `daily.json` (one summary per UTC day) and `cursors.json`. The live
+page shows the committed `daily.json` by month.
+
+First full run, 17.12.2026 (16 requests, about 50 s): **503 x402 payments, 2.6450000 USDC**, on 93 days from
+04.07.2026 to 17.12.2026, plus 4 self-transfers kept apart. 7 of the 10 listed sellers were ever paid, by 7 payers,
+and three payers made 488 of the 503 payments. No payer was a contract (smart) account. By month: July 88, August 11,
+September 1, October 59, November 279, December (to the 17th) 65. The two readers agree: all 18 confirmed x402
+payments that `index.py` found in the fee account's last 30 transactions are in the history under the same keys.
+
 ## How it works
 
 - `horizon.py` lists the signer's transactions, then reads each successful one's operations. Horizon already
-  decodes SAC transfers in `asset_balance_changes`, so there is no XDR decoding. Rows are keyed
+  decodes SAC transfers in `asset_balance_changes`, so there is no XDR decoding. Only Circle's USDC counts: anyone
+  can issue an asset with the code USDC, so the issuer is checked too. Rows are keyed
   `<tx>:<op>:<change>`, so a transaction read twice counts once. Amounts are parsed exactly as integers (a float
   is off by one at the int64 maximum).
 - `classify.py` labels rows (the first rule that applies wins: self, dust, x402, relay) and summarizes one network
   at a time; a row from the other network raises instead of being added.
-- `index.py` is the command line on top of both.
+- `index.py` is the command line on top of both. `history.py` is the seller-side crawler described above.
 - `docs/` is the live page. `docs/tracker.mjs` is a line-for-line JavaScript port of `classify.py` and the parsing
   in `horizon.py`, with amounts as BigInt. `test_parity.py` runs the Python and the JavaScript on the same inputs
   (random rows, amount strings, synthetic and saved Horizon operations, the real payee list) and fails on any
@@ -80,21 +104,25 @@ deduplicated, so a repeat is harmless, but a seller listed during the crawl can 
 
 ```sh
 python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
+python3 test_history.py
 python3 test_parity.py   # needs Node 18+
 python3 mutants.py
 ```
 
-The tests run offline; their fixture is a real testnet settlement. `mutants.py` breaks the code on purpose, and
+The tests run offline; their fixtures are a real testnet settlement and a real page of a mainnet seller's operations. `mutants.py` breaks the code on purpose, and
 every broken copy must fail a test.
 
-Status on 17.12.2026: all four test files pass and 57/57 mutants are caught, 24 of them in the JavaScript port.
+Status on 17.12.2026: all five test files pass and 78/78 mutants are caught (28 of them in the JavaScript
+port, 16 in `history.py`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
 numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).
 
 ## Status and limits
 
-- The command line and the page read the latest transactions only (30 by default, the page goes up to 100 with
-  `?limit=100`). There is no history beyond that yet: paging with a resumable cursor and daily storage come next.
+- The live part reads the latest transactions only (30 by default, up to 100 with `?limit=100`). The history is as
+  fresh as the last `history.py` run committed to the repo; there is no scheduled job yet.
+- The history counts only the listed sellers, so x402 sellers missing from the Bazaar are not in it. Their payments
+  still appear in the live part, labelled `relay`.
 - It reads only what a known facilitator relayed. Payments that skip a facilitator are not seen.
 - No smart-account (policy) payers have shown up so far, on mainnet or testnet, so there is no column for them yet.
 

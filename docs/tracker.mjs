@@ -5,6 +5,9 @@
 export const NETWORKS = ["stellar:pubnet", "stellar:testnet"];
 export const USDC_DECIMALS = 7;
 export const DUST_FLOOR = 10000n; // 0.001 USDC
+// Circle's USDC issuers (horizon.ISSUERS): an asset merely named USDC is not counted
+export const ISSUERS = { "stellar:pubnet|USDC": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+  "stellar:testnet|USDC": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5" };
 
 export function label(p, listed, dustFloor = DUST_FLOOR) {
   if (p.payer === p.payee) return "self";
@@ -66,12 +69,22 @@ export function paymentsFromOps(network, txHash, ops, token = "USDC") {
   ops.forEach((op, i) => {
     if (op.type !== "invoke_host_function" || !op.transaction_successful) return;
     (op.asset_balance_changes || []).forEach((ch, j) => {
-      if (ch.type !== "transfer" || ch.asset_code !== token) return;
+      if (ch.type !== "transfer" || ch.asset_code !== token || ch.asset_issuer !== ISSUERS[`${network}|${token}`]) return;
       rows.push({ network, tx: `${txHash}:${i}:${j}`, payer: ch.from, payee: ch.to,
         amount: amountUnits(ch.amount), token, facilitator: op.source_account || "" });
     });
   });
   return rows;
+}
+
+// port of history.months: [[YYYY-MM, x402 payments, x402 volume (BigInt)]] from daily.json, months sorted
+export function months(daily) {
+  const out = new Map();
+  for (const [day, s] of Object.entries(daily)) {
+    const [c, v] = out.get(day.slice(0, 7)) || [0, 0n];
+    out.set(day.slice(0, 7), [c + s.x402, v + amountUnits(s.x402_volume)]);
+  }
+  return [...out.keys()].sort().map((m) => [m, out.get(m)[0], out.get(m)[1]]);
 }
 
 // listed.txt: one payTo per line, '#' lines are comments (same format as listed/*.txt in the repo)

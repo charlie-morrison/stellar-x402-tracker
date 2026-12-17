@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Mutation check: break classify.py / horizon.py / bazaar.py / docs/tracker.mjs one way at a time on a temp copy; that
-module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
+"""Mutation check: break classify.py / horizon.py / bazaar.py / history.py / docs/tracker.mjs one way at a time on a
+temp copy; that module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
 Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails."""
 import shutil
 import subprocess
@@ -33,8 +33,8 @@ MUTANTS = [
     ("sign dropped", "horizon.py", "return -units if neg else units", "return units"),
     ("failed tx kept", "horizon.py", "or not op.get(\"transaction_successful\"):", "or False:"),
     ("any op type", "horizon.py", "if op.get(\"type\") != \"invoke_host_function\" or", "if False or"),
-    ("mint counted", "horizon.py", "if ch.get(\"type\") != \"transfer\" or", "if False or"),
-    ("any token", "horizon.py", "or ch.get(\"asset_code\") != token:", "or False:"),
+    ("mint counted", "horizon.py", "if (ch.get(\"type\") != \"transfer\" or", "if (False or"),
+    ("any token", "horizon.py", "or ch.get(\"asset_code\") != token\n", "or False\n"),
     ("key without change index", "horizon.py", "tx=f\"{tx_hash}:{i}:{j}\"", "tx=f\"{tx_hash}:{i}\""),
     ("payer/payee swapped", "horizon.py", "payer=ch[\"from\"], payee=ch[\"to\"]", "payer=ch[\"to\"], payee=ch[\"from\"]"),
     ("facilitator lost", "horizon.py", "facilitator=op.get(\"source_account\", \"\")", "facilitator=\"\""),
@@ -65,16 +65,37 @@ MUTANTS = [
     ('js: failed tx kept', 'docs/tracker.mjs', '|| !op.transaction_successful) return;', '|| false) return;'),
     ('js: any op type', 'docs/tracker.mjs', 'if (op.type !== "invoke_host_function" ||', 'if (false ||'),
     ('js: mint counted', 'docs/tracker.mjs', 'if (ch.type !== "transfer" ||', 'if (false ||'),
-    ('js: any token', 'docs/tracker.mjs', '|| ch.asset_code !== token) return;', '|| false) return;'),
+    ('js: any token', 'docs/tracker.mjs', '|| ch.asset_code !== token ||', '|| false ||'),
     ('js: key without change index', 'docs/tracker.mjs', 'tx: `${txHash}:${i}:${j}`', 'tx: `${txHash}:${i}`'),
     ('js: payer/payee swapped', 'docs/tracker.mjs', 'payer: ch.from, payee: ch.to,', 'payer: ch.to, payee: ch.from,'),
     ('js: facilitator lost', 'docs/tracker.mjs', 'facilitator: op.source_account || ""', 'facilitator: ""'),
     ('js: comment lines kept', 'docs/tracker.mjs', '.filter((x) => x && !x.startsWith("#"))', '.filter((x) => x)'),
+    ('history: issuer unchecked', 'history.py', ' or ch.get("asset_issuer") != USDC_ISSUER[network] or ch.get("to") != payee):', ' or ch.get("to") != payee):'),
+    ('history: payee unchecked', 'history.py', ' or ch.get("to") != payee):', '):'),
+    ('history: any fee payer', 'history.py', 'if payer_of_fee not in facilitators:\n            continue', 'if False:\n            continue'),
+    ('history: fee payer = source', 'history.py', 'payer_of_fee = tx.get("fee_account") or tx.get("source_account", "")', 'payer_of_fee = tx.get("source_account", "")'),
+    ('history: failed op kept', 'history.py', 'or not op.get("transaction_successful"):', 'or False:'),
+    ('history: any op type', 'history.py', 'if op.get("type") != "invoke_host_function" or', 'if False or'),
+    ('history: op index 1-based', 'history.py', '(int(op_id) & 0xFFF) - 1', '(int(op_id) & 0xFFF)'),
+    ('history: cursor not saved', 'history.py', 'cursors[payee] = recs[-1]["paging_token"]', 'pass'),
+    ('history: duplicates written', 'history.py', 'if p.tx in known:\n                            continue', 'if False:\n                            continue'),
+    ('history: one page per payee', 'history.py', 'if len(recs) < PAGE:', 'if True:'),
+    ('history: max pages ignored', 'history.py', 'if pages >= max_pages:', 'if False:'),
+    ('history: days unsorted', 'history.py', 'for day in sorted(by_day):', 'for day in by_day:'),
+    ('history: month buckets', 'history.py', 'by_day.setdefault(at[:10], [])', 'by_day.setdefault(at[:7], [])'),
+    ('history: load keeps duplicates', 'history.py', 'if r["tx"] in seen:\n                    continue', 'if False:\n                    continue'),
+    ('history: months count volume as count', 'history.py', 'out[day[:7]] = (c + s["x402"], v + horizon.amount_units(s["x402_volume"]))', 'out[day[:7]] = (c + s["raw"], v + horizon.amount_units(s["x402_volume"]))'),
+    ('history: months unsorted', 'history.py', 'return [(m, c, v) for m, (c, v) in sorted(out.items())]', 'return [(m, c, v) for m, (c, v) in out.items()]'),
+    ('js: months by day', 'docs/tracker.mjs', 'out.set(day.slice(0, 7), [c + s.x402, v + amountUnits(s.x402_volume)]);', 'out.set(day.slice(0, 10), [c + s.x402, v + amountUnits(s.x402_volume)]);'),
+    ('js: months volume dropped', 'docs/tracker.mjs', '[c + s.x402, v + amountUnits(s.x402_volume)]', '[c + s.x402, v]'),
+    ('js: months unsorted', 'docs/tracker.mjs', 'return [...out.keys()].sort().map(', 'return [...out.keys()].map('),
+    ('issuer unchecked', 'horizon.py', '\n                    or ch.get("asset_issuer") != ISSUERS.get((network, token))):', '):'),
+    ('js: issuer unchecked', 'docs/tracker.mjs', ' || ch.asset_issuer !== ISSUERS[`${network}|${token}`]) return;', ') return;'),
 ]
 
 
 TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "bazaar.py": "test_bazaar.py",
-         "docs/tracker.mjs": "test_parity.py"}
+         "docs/tracker.mjs": "test_parity.py", "history.py": "test_history.py"}
 
 
 def run(root, src):
@@ -87,12 +108,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix=".mut-", dir=HERE) as td:
         root = Path(td)
         for f in ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
-                  "test_parity.py", "parity_cli.mjs"):
+                  "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py"):
             shutil.copy(HERE / f, root / f)
         (root / "docs").mkdir()
         shutil.copy(HERE / "docs" / "tracker.mjs", root / "docs" / "tracker.mjs")
         shutil.copytree(HERE / "fixtures", root / "fixtures")
         shutil.copytree(HERE / "listed", root / "listed")
+        shutil.copytree(HERE / "data", root / "data")
         for src in TESTS:
             if not run(root, src):
                 print("CONTROL RED (unmutated copy fails!)", src)

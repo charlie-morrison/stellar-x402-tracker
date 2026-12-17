@@ -14,6 +14,10 @@ import urllib.request
 from classify import Payment
 
 HORIZON = {"stellar:pubnet": "https://horizon.stellar.org", "stellar:testnet": "https://horizon-testnet.stellar.org"}
+# Circle's USDC (issuers as Horizon reports them, measured 14.12 testnet / 17.12 mainnet). Anyone can issue an asset
+# with the code USDC, so the code alone proves nothing.
+ISSUERS = {("stellar:pubnet", "USDC"): "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+           ("stellar:testnet", "USDC"): "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"}
 
 
 def amount_units(text, decimals=7):
@@ -27,13 +31,14 @@ def amount_units(text, decimals=7):
 
 
 def payments_from_ops(network, tx_hash, ops, token="USDC"):
-    """Rows for every `transfer` of `token` in the successful invoke_host_function operations of one tx."""
+    """Rows for every `transfer` of `token` (from its real issuer) in the successful invoke_host_function operations."""
     rows = []
     for i, op in enumerate(ops):
         if op.get("type") != "invoke_host_function" or not op.get("transaction_successful"):
             continue
         for j, ch in enumerate(op.get("asset_balance_changes") or []):
-            if ch.get("type") != "transfer" or ch.get("asset_code") != token:
+            if (ch.get("type") != "transfer" or ch.get("asset_code") != token
+                    or ch.get("asset_issuer") != ISSUERS.get((network, token))):
                 continue
             rows.append(Payment(network=network, tx=f"{tx_hash}:{i}:{j}", payer=ch["from"], payee=ch["to"],
                                 amount=amount_units(ch["amount"]), token=token,

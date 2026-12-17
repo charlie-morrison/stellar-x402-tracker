@@ -1,7 +1,7 @@
 // Live page: reads the facilitator's latest transactions from public Horizon in the browser, labels every
 // relayed USDC transfer with tracker.mjs (the tested port of classify.py) and shows the numbers. No server,
 // no key, no analytics: the only requests go to Horizon and to this repo's raw payee list.
-import { summarize, paymentsFromOps, parseListed, fmtAmount, label } from "./tracker.mjs";
+import { summarize, paymentsFromOps, parseListed, fmtAmount, label, months } from "./tracker.mjs";
 
 const NET = {
   "stellar:pubnet": {
@@ -11,6 +11,7 @@ const NET = {
     listed: "https://raw.githubusercontent.com/charlie-morrison/stellar-x402-tracker/main/listed/listed-stellar-pubnet.txt",
   },
 };
+const DAILY = "https://raw.githubusercontent.com/charlie-morrison/stellar-x402-tracker/main/data/stellar-pubnet/daily.json";
 const TIMEOUT_MS = 20000;
 const $ = (id) => document.getElementById(id);
 
@@ -111,7 +112,31 @@ function render({ s, rows, net }) {
   }));
 }
 
+// the committed history (history.py's last run), not live: fetched separately so the live part never waits on it
+async function history() {
+  try {
+    const daily = await getJSON(DAILY);
+    const days = Object.keys(daily).sort();
+    const ms = months(daily);
+    const total = ms.reduce((a, [, c]) => a + c, 0);
+    const vol = ms.reduce((a, [, , v]) => a + v, 0n);
+    $("hist-sum").textContent = `${total} x402 payments, ${fmtAmount(vol)} USDC, on ${days.length} days from ${days[0]} `
+      + `to ${days[days.length - 1]} (the last day in the data).`;
+    $("hist").replaceChildren(...ms.map(([m, c, v]) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td></td><td class="num"></td><td class="num"></td>`;
+      tr.children[0].textContent = m;
+      tr.children[1].textContent = String(c);
+      tr.children[2].textContent = fmtAmount(v);
+      return tr;
+    }));
+  } catch (e) {
+    $("hist-sum").textContent = `Could not load the history file (${e.name === "AbortError" ? "timed out" : e.message}).`;
+  }
+}
+
 export async function main() {
+  history();
   const limit = Math.min(Math.max(parseInt(new URLSearchParams(location.search).get("limit") || "30", 10) || 30, 1), 100);
   $("status").textContent = `Reading the latest ${limit} transactions from Horizon…`;
   try {

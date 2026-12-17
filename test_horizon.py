@@ -66,6 +66,13 @@ two[0]["asset_balance_changes"].append(dict(two[0]["asset_balance_changes"][0], 
 rr = h.payments_from_ops("stellar:testnet", TX, two)
 check("two transfers in one op = two keys", [x.tx for x in rr] == [f"{TX}:0:0", f"{TX}:0:1"])
 check("second amount", rr[1].amount == 5_000_000)
+fake = copy.deepcopy(ops)
+fake[0]["asset_balance_changes"][0]["asset_issuer"] = "GDFAKEUSDCISSUERXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+check("USDC from another issuer ignored", h.payments_from_ops("stellar:testnet", TX, fake) == [])
+other_code = copy.deepcopy(ops)
+other_code[0]["asset_balance_changes"][0]["asset_code"] = "EURC"  # same issuer, another asset
+check("another code from the USDC issuer ignored", h.payments_from_ops("stellar:testnet", TX, other_code) == [])
+check("testnet USDC is not mainnet USDC", h.payments_from_ops("stellar:pubnet", TX, ops) == [])
 check("no balance changes field", h.payments_from_ops("stellar:testnet", TX, [dict(ops[0], asset_balance_changes=None)]) == [])
 
 print(f"{len(fails)} failed" if fails else "all passed")
