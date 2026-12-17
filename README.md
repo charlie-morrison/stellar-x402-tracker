@@ -10,7 +10,7 @@ account submitted (or fee-bumped) from Horizon and splits every relayed SEP-41 `
 
 The raw count always sits next to the clean count, and testnet is never added to mainnet.
 
-**Live page:** https://charlie-morrison.github.io/stellar-x402-tracker/ shows the same numbers for the fee account's
+**Live page:** https://charliemorrison.dev/stellar-x402-tracker/ shows the same numbers for the fee account's
 latest transactions, read from public Horizon in your browser (no server, no key). Every row links to its
 transaction on stellar.expert, so each payment can be checked.
 
