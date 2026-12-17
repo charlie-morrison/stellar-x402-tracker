@@ -10,15 +10,31 @@ account submitted (or fee-bumped) from Horizon and splits every relayed SEP-41 `
 
 The raw count always sits next to the clean count, and testnet is never added to mainnet.
 
+**Live page:** https://charlie-morrison.github.io/stellar-x402-tracker/ shows the same numbers for the fee account's
+latest transactions, read from public Horizon in your browser (no server, no key). Every row links to its
+transaction on stellar.expert, so each payment can be checked.
+
 ## Why
 
 A facilitator's transaction count looks like x402 usage, but a lot of it isn't. On 13.12.2026, 51 of 60 sampled
 transfers relayed through the mainnet fee account `GA5SXMFJ…IF3M` were one account sending itself 0.0001 USDC.
 A dashboard that counts transactions would have reported those as payments.
 
-## Run it
+## How to run
 
-Python 3.10+, standard library only, no API key (public Horizon).
+The quickest way is the live page above. On your own machine:
+
+```sh
+git clone https://github.com/charlie-morrison/stellar-x402-tracker && cd stellar-x402-tracker
+python3 index.py --network stellar:pubnet --signer GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG64DYOUIWYIF3M \
+  --limit 30 --listed listed/listed-stellar-pubnet.txt
+```
+
+Python 3.10+, standard library only, no API key (public Horizon), no environment variables. The page runs
+locally too: `python3 -m http.server -d docs 8000`, then open http://127.0.0.1:8000/. The command line and the page
+print the same numbers for the same transactions.
+
+More options:
 
 ```sh
 python3 index.py --network stellar:pubnet \
@@ -55,22 +71,30 @@ deduplicated, so a repeat is harmless, but a seller listed during the crawl can 
 - `classify.py` labels rows (the first rule that applies wins: self, dust, x402, relay) and summarizes one network
   at a time; a row from the other network raises instead of being added.
 - `index.py` is the command line on top of both.
+- `docs/` is the live page. `docs/tracker.mjs` is a line-for-line JavaScript port of `classify.py` and the parsing
+  in `horizon.py`, with amounts as BigInt. `test_parity.py` runs the Python and the JavaScript on the same inputs
+  (random rows, amount strings, synthetic and saved Horizon operations, the real payee list) and fails on any
+  difference. `docs/app.mjs` fetches from Horizon, four requests at a time, with a 20 s timeout.
 
 ## Tests
 
 ```sh
 python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
+python3 test_parity.py   # needs Node 18+
 python3 mutants.py
 ```
 
 The tests run offline; their fixture is a real testnet settlement. `mutants.py` breaks the code on purpose, and
 every broken copy must fail a test.
 
-Status on 16.12.2026: all three test files pass and 33/33 mutants are caught (re-checked after the last change).
+Status on 17.12.2026: all four test files pass and 57/57 mutants are caught, 24 of them in the JavaScript port.
+On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
+numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).
 
 ## Status and limits
 
-- Early: command line only. Next come paging with a resumable cursor, daily storage and a static page.
+- The command line and the page read the latest transactions only (30 by default, the page goes up to 100 with
+  `?limit=100`). There is no history beyond that yet: paging with a resumable cursor and daily storage come next.
 - It reads only what a known facilitator relayed. Payments that skip a facilitator are not seen.
 - No smart-account (policy) payers have shown up so far, on mainnet or testnet, so there is no column for them yet.
 

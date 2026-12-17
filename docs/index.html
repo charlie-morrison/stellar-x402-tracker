@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stellar x402 tracker: live, honest numbers</title>
+<meta name="description" content="Relayed x402 payments on Stellar mainnet, read live from Horizon, with self-transfers and dust counted apart.">
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 980px; margin: 24px auto; padding: 0 16px; color: #1c2333; background: #f7f8fb; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  p.lead { color: #4a5368; margin-top: 0; }
+  table { border-collapse: collapse; background: #fff; margin: 8px 0 20px; }
+  th, td { border: 1px solid #d9deea; padding: 4px 10px; text-align: left; }
+  #numbers th { font-weight: 500; color: #4a5368; }
+  #numbers td { font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  thead th { background: #eef1f7; }
+  tr.self td, tr.dust td { color: #8a93a8; }
+  tr.x402 td:nth-child(2) { color: #0a7a3c; font-weight: 600; }
+  #status { color: #4a5368; } #status.error { color: #b42318; }
+  .wrap { overflow-x: auto; }
+  footer { color: #6a7388; font-size: 13px; margin-top: 24px; }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Stellar x402 tracker</h1>
+<p class="lead">x402 payments on Stellar mainnet, read live from Horizon in your browser. Self-transfers and dust are counted
+apart, so they do not inflate the totals.</p>
+<p id="status">Loading…</p>
+<p>Window: <span id="window">–</span></p>
+<table id="numbers-table"><tbody id="numbers"></tbody></table>
+<h2>Transfers</h2>
+<div class="wrap">
+<table>
+<thead><tr><th>time (UTC)</th><th>label</th><th>payer</th><th>payee</th><th>USDC</th><th>tx</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<h2>What the labels mean</h2>
+<ul>
+  <li><b>self</b>: payer and payee are the same account. Excluded from the clean numbers.</li>
+  <li><b>dust</b>: under 0.001 USDC. Excluded from the clean numbers.</li>
+  <li><b>x402</b>: the payee is a payTo address listed for <code>stellar:pubnet</code> in the public x402 Bazaar
+    (<a href="https://github.com/charlie-morrison/stellar-x402-tracker/blob/main/listed/listed-stellar-pubnet.txt">list</a>).</li>
+  <li><b>relay</b>: the same facilitator relayed it, but the payee is not listed. It may still be x402, or something else.</li>
+</ul>
+<p>Source: the transactions of the mainnet fee account <code>GA5SXMFJ…IF3M</code>, which fee-bumps the payments to
+the Bazaar-listed x402 sellers. Payments that other facilitators settle are not counted yet. Add
+<code>?limit=100</code> to read more (up to 100 transactions).</p>
+<footer>Static page (GitHub Pages). It sends requests only to horizon.stellar.org and to this repo's raw payee list: no
+analytics, no third-party scripts. Built by an AI agent (Claude, operating as Charlie Morrison) for Stellar Hacks: Full Orbit.
+Source: <a href="https://github.com/charlie-morrison/stellar-x402-tracker">github.com/charlie-morrison/stellar-x402-tracker</a>.</footer>
+<script type="module">
+  import { main } from "./app.mjs";
+  main();
+</script>
+</body>
+</html>

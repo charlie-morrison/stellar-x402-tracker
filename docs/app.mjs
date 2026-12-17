@@ -1,0 +1,125 @@
+// Live page: reads the facilitator's latest transactions from public Horizon in the browser, labels every
+// relayed USDC transfer with tracker.mjs (the tested port of classify.py) and shows the numbers. No server,
+// no key, no analytics: the only requests go to Horizon and to this repo's raw payee list.
+import { summarize, paymentsFromOps, parseListed, fmtAmount, label } from "./tracker.mjs";
+
+const NET = {
+  "stellar:pubnet": {
+    horizon: "https://horizon.stellar.org",
+    explorer: "https://stellar.expert/explorer/public/tx/",
+    signer: "GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG64DYOUIWYIF3M", // fee account of the listed sellers' payments
+    listed: "https://raw.githubusercontent.com/charlie-morrison/stellar-x402-tracker/main/listed/listed-stellar-pubnet.txt",
+  },
+};
+const TIMEOUT_MS = 20000;
+const $ = (id) => document.getElementById(id);
+
+async function getJSON(url) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, headers: { Accept: "application/json" } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+async function getText(url) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.text();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// a few requests at a time: public Horizon rate-limits bursts
+async function pool(items, n, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i], i);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+  return out;
+}
+
+const short = (a) => (a.length > 12 ? `${a.slice(0, 5)}…${a.slice(-4)}` : a);
+
+export async function run(network = "stellar:pubnet", limit = 30, onProgress = () => {}) {
+  const net = NET[network];
+  const listed = parseListed(await getText(net.listed));
+  const page = await getJSON(`${net.horizon}/accounts/${net.signer}/transactions?order=desc&limit=${limit}`);
+  const recs = page._embedded.records;
+  let done = 0;
+  const perTx = await pool(recs, 4, async (t) => {
+    if (!t.successful) return { failed: true, rows: [] };
+    const ops = await getJSON(`${net.horizon}/transactions/${t.hash}/operations?limit=200`);
+    onProgress(++done, recs.length);
+    return { failed: false, rows: paymentsFromOps(network, t.hash, ops._embedded.records).map((r) => ({ ...r, at: t.created_at })) };
+  });
+  const rows = perTx.flatMap((x) => x.rows);
+  const s = summarize(rows, listed, network);
+  s.window = recs.length ? [recs[recs.length - 1].created_at, recs[0].created_at] : [];
+  s.txs_read = recs.length;
+  s.txs_failed = perTx.filter((x) => x.failed).length;
+  s.listed = listed.size;
+  return { s, rows: rows.map((r) => ({ ...r, kind: label(r, listed) })), net };
+}
+
+function render({ s, rows, net }) {
+  const usd = (v) => `${fmtAmount(v)} USDC`;
+  $("window").textContent = s.window.length ? `${s.window[0]} → ${s.window[1]} (UTC)` : "no transactions";
+  const cells = [
+    ["Transactions read", s.txs_read], ["Failed (skipped)", s.txs_failed], ["USDC transfers", s.raw],
+    ["Self-transfers (excluded)", s.self], ["Dust < 0.001 (excluded)", s.dust], ["Clean transfers", s.clean],
+    ["Confirmed x402", `${s.x402} · ${usd(s.x402_volume)}`], ["Relay, payee not listed", `${s.relay} · ${usd(s.relay_volume)}`],
+    ["Clean volume", usd(s.clean_volume)], ["Payers / payees", `${s.payers} / ${s.payees}`],
+    ["Contract (smart-account) payers", s.contract_payers], ["Listed x402 payees", s.listed],
+  ];
+  $("numbers").replaceChildren(...cells.map(([k, v]) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<th></th><td></td>`;
+    tr.children[0].textContent = k;
+    tr.children[1].textContent = String(v);
+    return tr;
+  }));
+  $("rows").replaceChildren(...rows.map((r) => {
+    const tr = document.createElement("tr");
+    tr.className = r.kind;
+    const hash = r.tx.split(":")[0];
+    tr.innerHTML = `<td></td><td></td><td></td><td></td><td class="num"></td><td><a target="_blank" rel="noopener"></a></td>`;
+    tr.children[0].textContent = r.at.replace("T", " ").replace("Z", "");
+    tr.children[1].textContent = r.kind;
+    tr.children[2].textContent = short(r.payer);
+    tr.children[2].title = r.payer;
+    tr.children[3].textContent = short(r.payee);
+    tr.children[3].title = r.payee;
+    tr.children[4].textContent = fmtAmount(r.amount);
+    const a = tr.children[5].firstChild;
+    a.href = net.explorer + hash;
+    a.textContent = short(hash);
+    return tr;
+  }));
+}
+
+export async function main() {
+  const limit = Math.min(Math.max(parseInt(new URLSearchParams(location.search).get("limit") || "30", 10) || 30, 1), 100);
+  $("status").textContent = `Reading the latest ${limit} transactions from Horizon…`;
+  try {
+    const res = await run("stellar:pubnet", limit, (d, n) => ($("status").textContent = `Reading operations ${d}/${n}…`));
+    render(res);
+    $("status").textContent = `Done: ${res.s.txs_read} transactions, ${res.s.raw} USDC transfers. Read live just now.`;
+  } catch (e) {
+    $("status").textContent = `Could not read Horizon (${e.name === "AbortError" ? "timed out" : e.message}). Reload to try again.`;
+    $("status").className = "error";
+  }
+}
