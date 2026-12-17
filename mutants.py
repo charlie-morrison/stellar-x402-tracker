@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Mutation check: break classify.py / horizon.py / bazaar.py one way at a time on a temp copy; that module's offline test must
-fail for every mutant. Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails."""
+"""Mutation check: break classify.py / horizon.py / bazaar.py / docs/tracker.mjs one way at a time on a temp copy; that
+module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
+Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails."""
 import shutil
 import subprocess
 import sys
@@ -45,10 +46,35 @@ MUTANTS = [
     ("bazaar: bad payTo kept", "bazaar.py", "if not valid_strkey(pay):", "if False:"),
     ("bazaar: resources repeated", "bazaar.py", "if url not in res:", "if True:"),
     ("bazaar: resource lines not comments", "bazaar.py", "lines += [f\"#   {u}\"", "lines += [f\"   {u}\""),
+    ('js: self check dropped', 'docs/tracker.mjs', 'if (p.payer === p.payee) return "self";', 'if (false) return "self";'),
+    ('js: dust floor inclusive', 'docs/tracker.mjs', 'if (p.amount < dustFloor) return "dust";', 'if (p.amount <= dustFloor) return "dust";'),
+    ('js: floor 0.01 USDC', 'docs/tracker.mjs', 'DUST_FLOOR = 10000n;', 'DUST_FLOOR = 100000n;'),
+    ('js: listed check on payer', 'docs/tracker.mjs', 'if (listed.has(p.payee)) return "x402";', 'if (listed.has(p.payer)) return "x402";'),
+    ('js: networks mixed', 'docs/tracker.mjs', 'if (p.network !== network) throw', 'if (false) throw'),
+    ('js: unknown network allowed', 'docs/tracker.mjs', 'if (!NETWORKS.includes(network)) throw', 'if (false) throw'),
+    ('js: duplicates counted', 'docs/tracker.mjs', 'if (seen.has(p.tx)) continue;', 'if (false) continue;'),
+    ('js: dust in clean numbers', 'docs/tracker.mjs', 'if (kind === "self" || kind === "dust") continue;', 'if (kind === "self") continue;'),
+    ('js: clean volume not added', 'docs/tracker.mjs', 's.clean_volume += p.amount;', ';'),
+    ('js: payee set from payer', 'docs/tracker.mjs', 'payees.add(p.payee);', 'payees.add(p.payer);'),
+    ('js: contract prefix G', 'docs/tracker.mjs', 'return addr.startsWith("C");', 'return addr.startsWith("G");'),
+    ('js: fmt no zero padding', 'docs/tracker.mjs', '.padStart(decimals, "0")', ''),
+    ('js: fmt drops sign', 'docs/tracker.mjs', '`${neg ? "-" : ""}', '`${""}'),
+    ('js: amount via float', 'docs/tracker.mjs', 'const units = BigInt(whole) * 10n ** BigInt(decimals) + BigInt((frac || "0").padEnd(decimals, "0"));', 'const units = BigInt(Math.round(parseFloat(body) * 10 ** decimals));'),
+    ('js: extra decimals allowed', 'docs/tracker.mjs', 'frac.length > decimals)', 'frac.length > decimals + 1)'),
+    ('js: sign dropped', 'docs/tracker.mjs', 'return neg ? -units : units;', 'return units;'),
+    ('js: failed tx kept', 'docs/tracker.mjs', '|| !op.transaction_successful) return;', '|| false) return;'),
+    ('js: any op type', 'docs/tracker.mjs', 'if (op.type !== "invoke_host_function" ||', 'if (false ||'),
+    ('js: mint counted', 'docs/tracker.mjs', 'if (ch.type !== "transfer" ||', 'if (false ||'),
+    ('js: any token', 'docs/tracker.mjs', '|| ch.asset_code !== token) return;', '|| false) return;'),
+    ('js: key without change index', 'docs/tracker.mjs', 'tx: `${txHash}:${i}:${j}`', 'tx: `${txHash}:${i}`'),
+    ('js: payer/payee swapped', 'docs/tracker.mjs', 'payer: ch.from, payee: ch.to,', 'payer: ch.to, payee: ch.from,'),
+    ('js: facilitator lost', 'docs/tracker.mjs', 'facilitator: op.source_account || ""', 'facilitator: ""'),
+    ('js: comment lines kept', 'docs/tracker.mjs', '.filter((x) => x && !x.startsWith("#"))', '.filter((x) => x)'),
 ]
 
 
-TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "bazaar.py": "test_bazaar.py"}
+TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "bazaar.py": "test_bazaar.py",
+         "docs/tracker.mjs": "test_parity.py"}
 
 
 def run(root, src):
@@ -60,9 +86,13 @@ def main():
     bad = 0
     with tempfile.TemporaryDirectory(prefix=".mut-", dir=HERE) as td:
         root = Path(td)
-        for f in ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py"):
+        for f in ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
+                  "test_parity.py", "parity_cli.mjs"):
             shutil.copy(HERE / f, root / f)
+        (root / "docs").mkdir()
+        shutil.copy(HERE / "docs" / "tracker.mjs", root / "docs" / "tracker.mjs")
         shutil.copytree(HERE / "fixtures", root / "fixtures")
+        shutil.copytree(HERE / "listed", root / "listed")
         for src in TESTS:
             if not run(root, src):
                 print("CONTROL RED (unmutated copy fails!)", src)
