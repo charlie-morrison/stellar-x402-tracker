@@ -23,6 +23,9 @@ A facilitator's transaction count looks like x402 usage, but a lot of it isn't. 
 transfers relayed through the mainnet fee account `GA5SXMFJ…IF3M` were one account sending itself 0.0001 USDC.
 A dashboard that counts transactions would have reported those as payments.
 
+Nobody else counts these on Stellar yet. Dune's agentic payments table, for example, covers x402 on Base, Polygon
+and Solana and MPP only on Tempo (its documentation, read 18.12.2026).
+
 ## How to run
 
 The quickest way is the live page above. On your own machine:
@@ -119,6 +122,10 @@ First run, 18.12.2026 (about 11:43 UTC, the last 7 days):
 
 So the MPP session tooling is in use on testnet and has not reached mainnet yet, at least not in the last week.
 
+The live page shows the same numbers for both networks side by side, read from the public RPC in your browser
+(`docs/mpp.mjs`, a port of `mpp.py` and `scval.py` held to them by `test_parity.py`). On 18.12 the page and
+`mpp.py` printed the same counts and amounts.
+
 ## How it works
 
 - `horizon.py` lists the signer's transactions, then reads each successful one's operations. Horizon already
@@ -130,6 +137,8 @@ So the MPP session tooling is in use on testnet and has not reached mainnet yet,
   at a time; a row from the other network raises instead of being added.
 - `index.py` is the command line on top of both. `history.py` is the seller-side crawler described above.
 - `mpp.py` reads MPP payment channels from Stellar RPC contract events; `scval.py` decodes the event XDR.
+  `docs/mpp.mjs` is their browser port (integers that can pass 2^53 are BigInt), checked against them by
+  `test_parity.py` on the saved events, hand-built XDR and a fake RPC that pages.
 - `docs/` is the live page. `docs/tracker.mjs` is a line-for-line JavaScript port of `classify.py` and the parsing
   in `horizon.py`, with amounts as BigInt. `test_parity.py` runs the Python and the JavaScript on the same inputs
   (random rows, amount strings, synthetic and saved Horizon operations, the real payee list) and fails on any
@@ -149,8 +158,8 @@ The tests run offline; their fixtures are a real testnet settlement, a real page
 and real channel events saved from Stellar RPC. `mutants.py` breaks the code on purpose, and every broken copy must
 fail a test.
 
-Status on 17.12.2026: all five test files pass and 78/78 mutants are caught (28 of them in the JavaScript
-port, 16 in `history.py`).
+Status on 18.12.2026: all six test files pass and 131/131 mutants are caught (54 of them in the JavaScript
+ports, 16 in `history.py`, 27 in `mpp.py` and `scval.py`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
 numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).
 
@@ -163,8 +172,7 @@ numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.06
 - It reads only what a known facilitator relayed. Payments that skip a facilitator are not seen.
 - No smart-account (policy) payers have shown up so far, on mainnet or testnet, so there is no column for them yet.
 - MPP charge payments are not counted (no on-chain marker). MPP sessions are counted only for channels opened inside
-  the RPC's 7-day window; a payout from an older channel is reported as `withdraw_unmatched`, not counted. The live
-  page does not show MPP yet.
+  the RPC's 7-day window; a payout from an older channel is reported as `withdraw_unmatched`, not counted.
 
 Built for Stellar Hacks: Full Orbit (DoraHacks). The code was written by an AI agent (Claude, operating as Charlie
 Morrison) with a human operator.

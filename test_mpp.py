@@ -36,6 +36,31 @@ def b64(raw):
 
 U = lambda n: struct.pack(">I", n)  # noqa: E731
 
+def _xdr_sym(s):
+    raw = s.encode()
+    return struct.pack(">II", 15, len(raw)) + raw + b"\0" * (-len(raw) % 4)
+
+
+def _xdr_val(v):
+    """Encode the few ScVal kinds a channel event uses: int -> i128, 'G…'/'C…' strkey -> address, bytes -> bytes."""
+    if isinstance(v, int):
+        return struct.pack(">Iq", 10, v >> 64) + struct.pack(">Q", v & ((1 << 64) - 1))
+    if isinstance(v, bytes):
+        return struct.pack(">II", 13, len(v)) + v + b"\0" * (-len(v) % 4)
+    ver, raw = scval.strkey_raw(v)
+    if ver == scval.V_ACCOUNT:
+        return struct.pack(">III", 18, 0, 0) + raw
+    return struct.pack(">II", 18, 1) + raw
+
+
+def craft(event, fields):
+    """A copy of a real event whose data is a map with these fields (keys sorted, as the contract writes them)."""
+    body = struct.pack(">III", 17, 1, len(fields)) + b"".join(_xdr_sym(k) + _xdr_val(fields[k]) for k in sorted(fields))
+    e = dict(event)
+    e["value"] = base64.b64encode(body).decode()
+    return e
+
+
 # --- scval: numbers and shapes built by hand ---
 check("u32", scval.decode(b64(U(3) + U(7))) == 7)
 check("i32 negative", scval.decode(b64(U(4) + struct.pack(">i", -5))) == -5)
@@ -87,6 +112,14 @@ m2 = copy.deepcopy(FX["open"][0])
 m2["value"] = b64(U(99))
 check("undecodable open skipped, not raised", mpp.channels([m2]) == ({}, 1))
 
+real = scval.decode(FX["open"][0]["value"])
+real["commitment_key"] = bytes.fromhex(real["commitment_key"])
+check("crafted copy of a real open decodes the same", scval.decode(craft(FX["open"][0], real)["value"]) == scval.decode(FX["open"][0]["value"]))
+five = {k: v for k, v in real.items() if k != "commitment_key"}
+check("open without commitment_key is not a channel", mpp.channels([craft(FX["open"][0], five)]) == ({}, 1))
+check("open with an account as token is not a channel", mpp.channels([craft(FX["open"][0], dict(real, token=G))]) == ({}, 1))
+check("open with a negative deposit is not a channel", mpp.channels([craft(FX["open"][0], dict(real, amount=-1))]) == ({}, 1))
+
 # --- settlements ---
 rows, unmatched = mpp.settlements(FX["withdraw"], chans)
 check("3 settlements from the 3 settled channels", len(rows) == 3 and unmatched == 0)
@@ -101,6 +134,10 @@ target = next(c for c in chans if chans[c]["to"] != chans[moved["contractId"]]["
 moved["contractId"], moved["id"] = target, moved["id"] + "x"
 rows3, _ = mpp.settlements([moved], chans)
 check("withdraw to someone other than the recipient ignored", rows3 == [])
+w0 = FX["withdraw"][0]
+zero_w = craft(dict(w0, id=w0["id"] + "z"), {"amount": 0, "to": chans[w0["contractId"]]["to"]})
+check("zero withdraw is not a payment", mpp.settlements([zero_w], chans) == ([], 0))
+check("crafted real withdraw still counts", len(mpp.settlements([craft(dict(w0, id="k"), scval.decode(w0["value"]))], chans)[0]) == 1)
 lone = copy.deepcopy(FX["withdraw"][0])
 rows4, un4 = mpp.settlements([lone], {})
 check("withdraw of an unknown channel = unmatched", rows4 == [] and un4 == 1)
@@ -117,10 +154,13 @@ two = {"C1": dict(next(iter(chans.values())), to="GA"), "C2": dict(next(iter(cha
 s2 = mpp.summarize(two, [], "stellar:testnet")
 check("one funder, two recipients", s2["funders"] == 1 and s2["recipients"] == 2 and s2["channels_settled"] == 0)
 check("unknown network refused", raises(lambda: mpp.summarize(chans, rows, "stellar:futurenet")))
+check("unknown network refused with nothing to count", raises(lambda: mpp.summarize({}, [], "stellar:futurenet")))
 check("token names are per network", "USDC" not in mpp.summarize(chans, rows, "stellar:pubnet")["by_token"])
-fake = [dict(rows[0], token="CAT2MWFREASYPFPM3RAJ56MDCFIG4HFNVCH2LJTPMKPZB7T3UBAMSLR6", amount=88_500)]
-check("unknown token in base units", mpp.summarize(chans, fake, "stellar:testnet")["by_token"][
-    "CAT2MWFREASYPFPM3RAJ56MDCFIG4HFNVCH2LJTPMKPZB7T3UBAMSLR6"] == {"payments": 1, "volume_base_units": 88_500})
+OTHER_SAC = "CAT2MWFREASYPFPM3RAJ56MDCFIG4HFNVCH2LJTPMKPZB7T3UBAMSLR6"  # a public testnet token contract seen on 18.12
+fake = [dict(rows[0], amount=88_500)]
+fake[0]["token"] = OTHER_SAC
+check("unknown token in base units", mpp.summarize(chans, fake, "stellar:testnet")["by_token"][OTHER_SAC]
+      == {"payments": 1, "volume_base_units": 88_500})
 
 
 # --- scan paging (fake RPC) ---

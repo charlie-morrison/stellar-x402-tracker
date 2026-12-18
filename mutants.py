@@ -115,12 +115,41 @@ MUTANTS = [
     ('mpp: full last page not re-asked', 'mpp.py', ' and len(r["events"]) < 1000:', ':'),
     ('mpp: cursor not used', 'mpp.py', '        params = {"filters": [flt], "pagination": {"limit": 1000, "cursor": cursor}}', '        pass'),
     ('mpp: starts at the latest ledger', 'mpp.py', 'start = h["oldestLedger"] + 1', 'start = h["latestLedger"] - 1'),
+    ('mpp: token may be an account', 'mpp.py', 'not _addr(v["token"], "C")', 'not _addr(v["token"])'),
+    ('mpp: negative deposit allowed', 'mpp.py', 'or not isinstance(v["amount"], int) or v["amount"] < 0):', 'or not isinstance(v["amount"], int)):'),
+    ('mpp: zero withdraw counted', 'mpp.py', 'v["amount"] <= 0:', 'v["amount"] < 0:'),
+    ('js-mpp: i128 high word dropped', 'docs/mpp.mjs', 'if (t === 10) { const hi = r.i64(), lo = r.u64(); return (hi << 64n) | lo; }', 'if (t === 10) { const hi = r.i64(), lo = r.u64(); return lo; }'),
+    ('js-mpp: i128 high word unsigned', 'docs/mpp.mjs', 'if (t === 10) { const hi = r.i64(),', 'if (t === 10) { const hi = r.u64(),'),
+    ('js-mpp: padding not skipped', 'docs/mpp.mjs', 'this.take((4 - (n % 4)) % 4);', ';'),
+    ('js-mpp: trailing bytes allowed', 'docs/mpp.mjs', 'if (r.i !== bytes.length) throw', 'if (false) throw'),
+    ('js-mpp: crc polynomial', 'docs/mpp.mjs', '^ 0x1021', '^ 0x8005'),
+    ('js-mpp: crc byte order', 'docs/mpp.mjs', 'payload.push(c & 0xff, c >> 8);', 'payload.push(c >> 8, c & 0xff);'),
+    ('js-mpp: account as contract', 'docs/mpp.mjs', 'return strkey(V_ACCOUNT, r.take(32));', 'return strkey(V_CONTRACT, r.take(32));'),
+    ('js-mpp: pool address unsupported', 'docs/mpp.mjs', 'if (t === 4) return strkey(V_POOL', 'if (false) return strkey(V_POOL'),
+    ('js-mpp: vec presence flag ignored', 'docs/mpp.mjs', 'if (t === 16) {\n    if (!r.u32()) return null;', 'if (t === 16) {'),
+    ('js-mpp: symbol without padding', 'docs/mpp.mjs', 'new Uint8Array(8 + raw.length + ((4 - (raw.length % 4)) % 4))', 'new Uint8Array(8 + raw.length)'),
+    ('js-mpp: open shape unchecked', 'docs/mpp.mjs', 'if (!sameKeys(v, OPEN_KEYS) || ', 'if ('),
+    ('js-mpp: token may be an account', 'docs/mpp.mjs', '!isAddr(v.token, "C")', '!isAddr(v.token)'),
+    ('js-mpp: negative deposit allowed', 'docs/mpp.mjs', '|| !isInt(v.amount) || BigInt(v.amount) < 0n) { skipped++', '|| !isInt(v.amount)) { skipped++'),
+    ('js-mpp: unmatched not counted', 'docs/mpp.mjs', 'if (c === undefined) { unmatched++; continue; }', 'if (c === undefined) { continue; }'),
+    ('js-mpp: recipient unchecked', 'docs/mpp.mjs', 'if (v.to !== c.to || ', 'if ('),
+    ('js-mpp: zero withdraw counted', 'docs/mpp.mjs', 'BigInt(v.amount) <= 0n) continue;', 'BigInt(v.amount) < 0n) continue;'),
+    ('js-mpp: duplicates counted', 'docs/mpp.mjs', 'if (seen.has(e.id)) continue;', 'if (false) continue;'),
+    ('js-mpp: payer = recipient', 'docs/mpp.mjs', 'payer: c.from,', 'payer: c.to,'),
+    ('js-mpp: token names not per network', 'docs/mpp.mjs', 'const names = TOKENS[network];', 'const names = TOKENS["stellar:testnet"];'),
+    ('js-mpp: unknown network allowed', 'docs/mpp.mjs', 'if (!NETWORKS.includes(network)) throw', 'if (false) throw'),
+    ('js-mpp: unknown token with 7 decimals', 'docs/mpp.mjs', 'out[k] = KNOWN.has(k) ?', 'out[k] = true ?'),
+    ('js-mpp: funders from recipients', 'docs/mpp.mjs', 'funders: new Set(cs.map((c) => c.from)).size', 'funders: new Set(cs.map((c) => c.to)).size'),
+    ('js-mpp: scan stops after one page', 'docs/mpp.mjs', 'if (last >= r.latestLedger - 1 && r.events.length < 1000) return', 'if (true) return'),
+    ('js-mpp: full last page not re-asked', 'docs/mpp.mjs', ' && r.events.length < 1000) return', ') return'),
+    ('js-mpp: cursor not used', 'docs/mpp.mjs', 'params = { filters: [flt], pagination: { limit: 1000, cursor } };', ';'),
+    ('js-mpp: starts at the latest ledger', 'docs/mpp.mjs', 'const start = h.oldestLedger + 1;', 'const start = h.latestLedger - 1;'),
 ]
 
 
 TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "bazaar.py": "test_bazaar.py",
          "docs/tracker.mjs": "test_parity.py", "history.py": "test_history.py",
-         "scval.py": "test_mpp.py", "mpp.py": "test_mpp.py"}
+         "scval.py": "test_mpp.py", "mpp.py": "test_mpp.py", "docs/mpp.mjs": "test_parity.py"}
 
 
 def run(root, src):
@@ -137,6 +166,7 @@ def main():
             shutil.copy(HERE / f, root / f)
         (root / "docs").mkdir()
         shutil.copy(HERE / "docs" / "tracker.mjs", root / "docs" / "tracker.mjs")
+        shutil.copy(HERE / "docs" / "mpp.mjs", root / "docs" / "mpp.mjs")
         shutil.copytree(HERE / "fixtures", root / "fixtures")
         shutil.copytree(HERE / "listed", root / "listed")
         shutil.copytree(HERE / "data", root / "data")

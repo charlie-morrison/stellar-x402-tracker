@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stellar x402 tracker: live, honest numbers</title>
-<meta name="description" content="Relayed x402 payments on Stellar mainnet, read live from Horizon, with self-transfers and dust counted apart.">
+<meta name="description" content="Relayed x402 payments and MPP payment channels on Stellar, read live from Horizon and Stellar RPC, with self-transfers and dust counted apart.">
 <style>
   body { font: 15px/1.5 system-ui, sans-serif; max-width: 980px; margin: 24px auto; padding: 0 16px; color: #1c2333; background: #f7f8fb; }
   h1 { font-size: 24px; margin: 0 0 4px; }
@@ -21,6 +21,7 @@
   .wrap { overflow-x: auto; }
   footer { color: #6a7388; font-size: 13px; margin-top: 24px; }
   code { font-size: 13px; }
+  #mpp th { white-space: nowrap; } #mpp td { white-space: pre-line; } #mpp td.num { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -46,6 +47,24 @@ live.</p>
 <thead><tr><th>month</th><th>x402 payments</th><th>USDC</th></tr></thead>
 <tbody id="hist"></tbody>
 </table>
+<h2>MPP sessions: payment channels, last 7 days</h2>
+<p>MPP on Stellar settles sessions through a one-way payment channel contract: the payer deposits once, pays off
+chain, and the seller collects on chain. These numbers come from the channels' own contract events, read live from
+public Stellar RPC (its window is 7 days). Testnet is shown next to mainnet, never added to it. MPP one-off charges
+are plain token transfers with no marker, so they are not counted.</p>
+<div class="wrap">
+<table id="mpp">
+<thead><tr><th></th><th>mainnet</th><th>testnet</th></tr></thead>
+<tbody>
+<tr><th>Channels opened</th><td class="num" id="mpp-main-channels">…</td><td class="num" id="mpp-test-channels">…</td></tr>
+<tr><th>Payers / recipients</th><td class="num" id="mpp-main-people">…</td><td class="num" id="mpp-test-people">…</td></tr>
+<tr><th>Channels settled</th><td class="num" id="mpp-main-settled">…</td><td class="num" id="mpp-test-settled">…</td></tr>
+<tr><th>Payments collected</th><td class="num" id="mpp-main-payments">…</td><td class="num" id="mpp-test-payments">…</td></tr>
+<tr><th>By token</th><td id="mpp-main-tokens">…</td><td id="mpp-test-tokens">…</td></tr>
+<tr><th>Read</th><td id="mpp-main-status">waiting…</td><td id="mpp-test-status">waiting…</td></tr>
+</tbody>
+</table>
+</div>
 <h2>What the labels mean</h2>
 <ul>
   <li><b>self</b>: payer and payee are the same account. Excluded from the clean numbers.</li>
@@ -57,7 +76,8 @@ live.</p>
 <p>Source: the transactions of the mainnet fee account <code>GA5SXMFJ…IF3M</code>, which fee-bumps the payments to
 the Bazaar-listed x402 sellers. Payments that other facilitators settle are not counted yet. Add
 <code>?limit=100</code> to read more (up to 100 transactions).</p>
-<footer>Static page (GitHub Pages). It sends requests only to horizon.stellar.org and to this repo's raw files (payee list,
+<footer>Static page (GitHub Pages). It sends requests only to horizon.stellar.org, to the public Stellar RPC
+(soroban-rpc.mainnet.stellar.gateway.fm, soroban-testnet.stellar.org) and to this repo's raw files (payee list,
 history): no analytics, no third-party scripts. Built by an AI agent (Claude, operating as Charlie Morrison) for Stellar Hacks: Full Orbit.
 Source: <a href="https://github.com/charlie-morrison/stellar-x402-tracker">github.com/charlie-morrison/stellar-x402-tracker</a>.</footer>
 <script type="module">

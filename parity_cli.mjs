@@ -6,7 +6,12 @@
 // {"op":"fmt","units":[...]} -> fmtAmount strings · {"op":"listed","text":"..."} -> sorted payees
 // {"op":"months","daily":{...}} -> [[month, count, volume]]
 // {"op":"batch","jobs":[...]}                                                -> one answer per job, in order
+// MPP (docs/mpp.mjs), every integer answered as a string:
+// {"op":"mppdecode","values":[b64...]} -> decoded values, or "ERR" · {"op":"mppsymbol","names":[...]} -> base64
+// {"op":"mpp","opens":[...],"withdraws":[...],"network":"..."} -> {chans, skipped, rows, unmatched, summary|"ERR"}
+// {"op":"mppscan","pages":[[events, endLedger], ...],"oldest":N,"latest":N} -> {events, first, last, calls}
 import { summarize, amountUnits, paymentsFromOps, fmtAmount, parseListed, months } from "./docs/tracker.mjs";
+import * as mpp from "./docs/mpp.mjs";
 
 const job = JSON.parse(await new Promise((res) => {
   let buf = "";
@@ -15,8 +20,41 @@ const job = JSON.parse(await new Promise((res) => {
 }));
 const big = (o) => JSON.stringify(o, (k, v) => (typeof v === "bigint" ? v.toString() : v));
 
-function answer(job) {
-  if (job.op === "batch") return job.jobs.map(answer);
+const norm = (v) => (typeof v === "bigint" || typeof v === "number" ? String(v)
+  : Array.isArray(v) ? v.map(norm)
+  : v !== null && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, norm(x)])) : v);
+
+async function answer(job) {
+  if (job.op === "batch") {
+    const out = [];
+    for (const j of job.jobs) out.push(await answer(j));
+    return out;
+  }
+  if (job.op === "mppdecode") return job.values.map((b) => { try { return norm(mpp.decode(b)); } catch { return "ERR"; } });
+  if (job.op === "mppsymbol") return job.names.map(mpp.symbolB64);
+  if (job.op === "mpp") {
+    const { chans, skipped } = mpp.channels(job.opens);
+    const { rows, unmatched } = mpp.settlements(job.withdraws, chans);
+    let summary;
+    try { summary = mpp.summarize(chans, rows, job.network); } catch { summary = "ERR"; }
+    return norm({ chans, skipped, rows, unmatched, summary });
+  }
+  if (job.op === "mppscan") {
+    const calls = [];
+    let n = 0;
+    const call = async (url, method, params) => {
+      calls.push([method, params]);
+      if (method === "getHealth") return { oldestLedger: job.oldest, latestLedger: job.latest };
+      const [events, end] = job.pages[n++];
+      return { events, cursor: `${BigInt(end) << 32n}-4294967295`, latestLedger: job.latest };
+    };
+    try {
+      const r = await mpp.scan("x", "open", call);
+      return norm({ events: r.events, first: r.first, last: r.last, calls });
+    } catch {
+      return "ERR";
+    }
+  }
   if (job.op === "summarize") {
     const rows = job.rows.map((r) => ({ ...r, amount: BigInt(r.amount) }));
     try {
@@ -34,4 +72,4 @@ function answer(job) {
   throw new Error(`unknown op ${job.op}`);
 }
 
-console.log(big(answer(job)));
+console.log(big(await answer(job)));

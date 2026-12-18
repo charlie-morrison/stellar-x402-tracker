@@ -16,6 +16,8 @@ import unittest
 import classify
 import history
 import horizon
+import mpp
+import scval
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 A = ["GAPAYERAAA", "GAPAYERBBB", "CSMARTCCC", "GPAYEEDDD", "GPAYEEEEE", "CSELLERFFF"]
@@ -137,6 +139,142 @@ class Parity(unittest.TestCase):
                 for r in horizon.payments_from_ops("stellar:testnet", tx, ops)]
         self.assertTrue(want, "fixture holds no transfer")
         self.assertEqual(js({"op": "ops", "network": "stellar:testnet", "tx": tx, "ops": ops}), want)
+
+
+def norm(v):
+    """Python values in the shape parity_cli.mjs answers: every integer as a string."""
+    if isinstance(v, bool) or v is None or isinstance(v, str):
+        return v
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, list):
+        return [norm(x) for x in v]
+    if isinstance(v, dict):
+        return {k: norm(x) for k, x in v.items()}
+    raise TypeError(type(v))
+
+
+import base64  # noqa: E402
+import struct  # noqa: E402
+
+
+def _xdr_sym(s):
+    raw = s.encode()
+    return struct.pack(">II", 15, len(raw)) + raw + b"\0" * (-len(raw) % 4)
+
+
+def _xdr_val(v):
+    """Encode the few ScVal kinds a channel event uses: int -> i128, 'G…'/'C…' strkey -> address, bytes -> bytes."""
+    if isinstance(v, int):
+        return struct.pack(">Iq", 10, v >> 64) + struct.pack(">Q", v & ((1 << 64) - 1))
+    if isinstance(v, bytes):
+        return struct.pack(">II", 13, len(v)) + v + b"\0" * (-len(v) % 4)
+    ver, raw = scval.strkey_raw(v)
+    if ver == scval.V_ACCOUNT:
+        return struct.pack(">III", 18, 0, 0) + raw
+    return struct.pack(">II", 18, 1) + raw
+
+
+def craft(event, fields):
+    """A copy of a real event whose data is a map with these fields (keys sorted, as the contract writes them)."""
+    body = struct.pack(">III", 17, 1, len(fields)) + b"".join(_xdr_sym(k) + _xdr_val(fields[k]) for k in sorted(fields))
+    e = dict(event)
+    e["value"] = base64.b64encode(body).decode()
+    return e
+
+
+def py_mpp(opens, withdraws, network):
+    chans, skipped = mpp.channels(opens)
+    rows, unmatched = mpp.settlements(withdraws, chans)
+    try:
+        summary = mpp.summarize(chans, rows, network)
+    except ValueError:
+        summary = "ERR"
+    return norm({"chans": chans, "skipped": skipped, "rows": rows, "unmatched": unmatched, "summary": summary})
+
+
+def py_decode(b64):
+    try:
+        return norm(scval.decode(b64))
+    except ValueError:
+        return "ERR"
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class ParityMPP(unittest.TestCase):
+    with open(os.path.join(HERE, "fixtures", "mpp-events-20261218.json")) as f:
+        FX = json.load(f)
+
+    def test_decode(self):
+        import base64
+        import struct
+        U = lambda n: struct.pack(">I", n)  # noqa: E731
+        b = lambda raw: base64.b64encode(raw).decode()  # noqa: E731
+        vals = [e["value"] for k in ("open", "withdraw", "pubnet_usdc_transfer_with_pool") for e in self.FX[k]]
+        vals += [t for e in self.FX["pubnet_usdc_transfer_with_pool"] for t in e["topic"]]
+        vals += [b(U(3) + U(7)), b(U(4) + struct.pack(">i", -5)), b(U(10) + struct.pack(">qQ", -1, (1 << 64) - 3)),
+                 b(U(10) + struct.pack(">qQ", 1, 0)), b(U(9) + struct.pack(">QQ", 2, 1)), b(U(5) + struct.pack(">Q", 2**63)),
+                 b(U(6) + struct.pack(">q", -2**63)), b(U(0) + U(1)), b(U(1)), b(U(13) + U(3) + b"\x01\x02\x03\x00"),
+                 b(U(16) + U(1) + U(2) + U(3) + U(1) + U(3) + U(2)), b(U(16) + U(0)), b(U(17) + U(0)),
+                 b(U(3) + U(7) + U(0)), b(U(3) + b"\x00"), b(U(99)), b(U(18) + U(2) + b"\0" * 40),
+                 b(U(17) + U(1) + U(1) + U(3) + U(1) + U(3) + U(2)), scval.symbol_b64("close")]
+        want = [py_decode(v) for v in vals]
+        self.assertIn("ERR", want)
+        self.assertEqual(js({"op": "mppdecode", "values": vals}), want)
+        names = ["open", "withdraw", "close", "x", "abcd"]
+        self.assertEqual(js({"op": "mppsymbol", "names": names}), [scval.symbol_b64(n) for n in names])
+
+    def test_fixture_and_variants(self):
+        import copy
+        opens, wds = self.FX["open"], self.FX["withdraw"]
+        moved = copy.deepcopy(wds[0])
+        chans, _ = mpp.channels(opens)
+        moved["contractId"] = next(c for c in chans if chans[c]["to"] != chans[wds[0]["contractId"]]["to"])
+        moved["id"] += "x"
+        wrong = copy.deepcopy(opens[0])
+        wrong["value"] = wds[0]["value"]
+        broken = copy.deepcopy(opens[1])
+        broken["value"] = "AAAAYw=="
+        real = scval.decode(opens[0]["value"])
+        real["commitment_key"] = bytes.fromhex(real["commitment_key"])
+        five = {k: v for k, v in real.items() if k != "commitment_key"}
+        bad_opens = [craft(opens[0], five), craft(opens[0], dict(real, token=real["from"])),
+                     craft(opens[0], dict(real, amount=-1))]
+        w0 = wds[0]
+        zero_w = craft(dict(w0, id=w0["id"] + "z"), {"amount": 0, "to": chans[w0["contractId"]]["to"]})
+        two = [craft(dict(opens[0], contractId=c), dict(real, to=chans[c]["to"])) for c in list(chans)[:2]]
+        cases = [(bad_opens, wds, "stellar:testnet"), (opens, [zero_w] + wds, "stellar:testnet"),
+                 (two, wds, "stellar:testnet"),
+                 (opens, wds, "stellar:testnet"), (opens, wds, "stellar:pubnet"), (opens, wds + wds[:1], "stellar:testnet"),
+                 (opens, wds + [moved], "stellar:testnet"), (opens[1:], wds, "stellar:testnet"),
+                 (opens + [wrong, broken], wds, "stellar:testnet"), ([], wds, "stellar:testnet"),
+                 (opens, wds, "stellar:futurenet"), ([], [], "stellar:futurenet")]
+        jobs = [{"op": "mpp", "opens": o, "withdraws": w, "network": n} for o, w, n in cases]
+        want = [py_mpp(o, w, n) for o, w, n in cases]
+        self.assertEqual(want[3]["summary"]["payments"], "3")  # the real fixture
+        self.assertEqual([w["summary"]["channels_opened"] for w in want[:3]], ["0", "4", "2"])
+        self.assertEqual(want[1]["summary"]["payments"], "3")  # the zero withdraw is not a payment
+        self.assertEqual(js({"op": "batch", "jobs": jobs}), want)
+
+    def test_scan_paging(self):
+        cases = [([[[{"id": "a"}], 10_100], [[], 20_100], [[{"id": "b"}], 49_999]], 100, 50_000),
+                 ([[[{"id": str(i)} for i in range(1000)], 49_999], [[{"id": "z"}], 49_999]], 100, 50_000),
+                 ([[[], 5_000]], 4_000, 5_001)]
+        jobs, want = [], []
+        for pages, oldest, latest in cases:
+            calls, it = [], iter(pages)
+
+            def call(url, method, params=None, oldest=oldest, latest=latest, calls=calls, it=it):
+                calls.append([method, params])
+                if method == "getHealth":
+                    return {"oldestLedger": oldest, "latestLedger": latest}
+                events, end = next(it)
+                return {"events": events, "cursor": f"{end << 32}-4294967295", "latestLedger": latest}
+            events, first, last = mpp.scan("x", "open", call=call, pause=0)
+            want.append(norm({"events": events, "first": first, "last": last,
+                              "calls": [[m, p] for m, p in calls]}))
+            jobs.append({"op": "mppscan", "pages": pages, "oldest": oldest, "latest": latest})
+        self.assertEqual(js({"op": "batch", "jobs": jobs}), want)
 
 
 if __name__ == "__main__":

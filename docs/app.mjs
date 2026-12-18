@@ -1,7 +1,8 @@
 // Live page: reads the facilitator's latest transactions from public Horizon in the browser, labels every
-// relayed USDC transfer with tracker.mjs (the tested port of classify.py) and shows the numbers. No server,
-// no key, no analytics: the only requests go to Horizon and to this repo's raw payee list.
+// relayed USDC transfer with tracker.mjs (the tested port of classify.py) and shows the numbers; reads MPP payment
+// channels from public Stellar RPC with mpp.mjs (the tested port of mpp.py). No server, no key, no analytics.
 import { summarize, paymentsFromOps, parseListed, fmtAmount, label, months } from "./tracker.mjs";
+import * as mpp from "./mpp.mjs";
 
 const NET = {
   "stellar:pubnet": {
@@ -135,8 +136,55 @@ async function history() {
   }
 }
 
+async function rpcCall(url, method, params) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const body = { jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) };
+    const r = await fetch(url, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    if (d.error) throw new Error(`RPC ${d.error.message || d.error.code}`);
+    return d.result;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// MPP sessions: payment channels opened and settled in the RPC's 7-day window, mainnet and testnet side by side
+async function mppNet(network) {
+  const cell = (k) => $(`mpp-${network === "stellar:pubnet" ? "main" : "test"}-${k}`);
+  try {
+    const url = mpp.RPC[network];
+    const progress = (topic) => (last, first, latest) => {
+      cell("status").textContent = `reading ${topic} events: ${Math.min(100, Math.round(((last - first) / Math.max(1, latest - first)) * 100))}%`;
+    };
+    const opens = await mpp.scan(url, "open", rpcCall, progress("open"));
+    const withdraws = await mpp.scan(url, "withdraw", rpcCall, progress("withdraw"));
+    const { chans } = mpp.channels(opens.events);
+    const { rows, unmatched } = mpp.settlements(withdraws.events, chans);
+    const s = mpp.summarize(chans, rows, network);
+    const entries = Object.entries(s.by_token);
+    const known = entries.filter(([, v]) => v.volume !== undefined), other = entries.filter(([, v]) => v.volume === undefined);
+    const tokens = [...known, ...other].map(([k, v]) => (v.volume !== undefined
+      ? `${v.payments} in ${k} (${v.volume})` : `${v.payments} in ${short(k)} (${v.volume_base_units} base units)`));
+    cell("channels").textContent = String(s.channels_opened);
+    cell("people").textContent = `${s.funders} / ${s.recipients}`;
+    cell("settled").textContent = String(s.channels_settled);
+    cell("payments").textContent = String(s.payments);
+    cell("tokens").textContent = tokens.length ? tokens.join("\n") : "–";
+    cell("status").textContent = `ledgers ${opens.first}–${opens.last}` + (unmatched ? `, ${unmatched} payouts of older channels not counted` : "");
+  } catch (e) {
+    cell("status").textContent = `could not read the RPC (${e.name === "AbortError" ? "timed out" : e.message})`;
+    cell("status").className = "error";
+  }
+}
+
 export async function main() {
   history();
+  mppNet("stellar:pubnet");
+  mppNet("stellar:testnet");
   const limit = Math.min(Math.max(parseInt(new URLSearchParams(location.search).get("limit") || "30", 10) || 30, 1), 100);
   $("status").textContent = `Reading the latest ${limit} transactions from Horizon…`;
   try {
