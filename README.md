@@ -10,6 +10,9 @@ account submitted (or fee-bumped) from Horizon and splits every relayed SEP-41 `
 
 The raw count always sits next to the clean count, and testnet is never added to mainnet.
 
+It also counts **MPP session payments** (the Machine Payments Protocol's payment channels) from contract events,
+see [MPP sessions](#mpp-sessions-payment-channels).
+
 **Live page:** https://charliemorrison.dev/stellar-x402-tracker/ shows the same numbers for the fee account's
 latest transactions, read from public Horizon in your browser (no server, no key). Every row links to its
 transaction on stellar.expert, so each payment can be checked.
@@ -85,6 +88,37 @@ and three payers made 488 of the 503 payments. No payer was a contract (smart) a
 September 1, October 59, November 279, December (to the 17th) 65. The two readers agree: all 18 confirmed x402
 payments that `index.py` found in the fee account's last 30 transactions are in the history under the same keys.
 
+## MPP sessions (payment channels)
+
+MPP on Stellar has two modes. A **charge** is one ordinary token transfer that the seller's own server submits, with
+no facilitator and nothing on chain that marks it as MPP, so this tracker cannot tell it from any other transfer and
+does not count it. A **session** runs through a one-way payment channel contract
+([stellar-experimental/one-way-channel](https://github.com/stellar-experimental/one-way-channel), used by
+`@stellar/mpp`): the payer deposits once, pays off chain with signed vouchers, and the seller collects on chain.
+Those channels leave contract events, and `mpp.py` reads them.
+
+```sh
+python3 mpp.py --network stellar:pubnet
+python3 mpp.py --network stellar:testnet --out testnet-sessions.jsonl
+```
+
+Horizon does not serve contract events, so `mpp.py` asks Stellar RPC (`getEvents`) for every `open` and `withdraw`
+event in the RPC's retention window (7 days on the public RPCs; 10,000 ledgers a request). A channel counts only if
+its `open` event carries exactly the channel's fields (amount, commitment_key, from, refund_waiting_period, to,
+token). A payment counts only if it is a `withdraw` out of such a channel, to the recipient that channel named. The
+WASM hash is not used: on testnet the 163 channels below have 9 different WASM hashes. `scval.py` is the
+small XDR decoder for the event data; it raises on any type it does not know instead of guessing.
+
+First run, 18.12.2026 (about 11:43 UTC, the last 7 days):
+
+- **Mainnet: 0 channels opened and 0 channel payments** in ledgers 65,939,608 to 66,060,567. The scan itself works on
+  mainnet: the same request for USDC `transfer` events returns them.
+- **Testnet: 163 channels** opened by 69 payers to 45 recipients since 12.12, 115 of them already settled: **117
+  payments**, 78 of them in test USDC (4.5635700) and 24 in test XLM (20.0450000). The other 15 payments used three
+  other tokens; the tracker shows those in base units because it does not read their decimals.
+
+So the MPP session tooling is in use on testnet and has not reached mainnet yet, at least not in the last week.
+
 ## How it works
 
 - `horizon.py` lists the signer's transactions, then reads each successful one's operations. Horizon already
@@ -95,6 +129,7 @@ payments that `index.py` found in the fee account's last 30 transactions are in 
 - `classify.py` labels rows (the first rule that applies wins: self, dust, x402, relay) and summarizes one network
   at a time; a row from the other network raises instead of being added.
 - `index.py` is the command line on top of both. `history.py` is the seller-side crawler described above.
+- `mpp.py` reads MPP payment channels from Stellar RPC contract events; `scval.py` decodes the event XDR.
 - `docs/` is the live page. `docs/tracker.mjs` is a line-for-line JavaScript port of `classify.py` and the parsing
   in `horizon.py`, with amounts as BigInt. `test_parity.py` runs the Python and the JavaScript on the same inputs
   (random rows, amount strings, synthetic and saved Horizon operations, the real payee list) and fails on any
@@ -105,12 +140,14 @@ payments that `index.py` found in the fee account's last 30 transactions are in 
 ```sh
 python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
 python3 test_history.py
+python3 test_mpp.py
 python3 test_parity.py   # needs Node 18+
 python3 mutants.py
 ```
 
-The tests run offline; their fixtures are a real testnet settlement and a real page of a mainnet seller's operations. `mutants.py` breaks the code on purpose, and
-every broken copy must fail a test.
+The tests run offline; their fixtures are a real testnet settlement, a real page of a mainnet seller's operations,
+and real channel events saved from Stellar RPC. `mutants.py` breaks the code on purpose, and every broken copy must
+fail a test.
 
 Status on 17.12.2026: all five test files pass and 78/78 mutants are caught (28 of them in the JavaScript
 port, 16 in `history.py`).
@@ -125,6 +162,9 @@ numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.06
   still appear in the live part, labelled `relay`.
 - It reads only what a known facilitator relayed. Payments that skip a facilitator are not seen.
 - No smart-account (policy) payers have shown up so far, on mainnet or testnet, so there is no column for them yet.
+- MPP charge payments are not counted (no on-chain marker). MPP sessions are counted only for channels opened inside
+  the RPC's 7-day window; a payout from an older channel is reported as `withdraw_unmatched`, not counted. The live
+  page does not show MPP yet.
 
 Built for Stellar Hacks: Full Orbit (DoraHacks). The code was written by an AI agent (Claude, operating as Charlie
 Morrison) with a human operator.

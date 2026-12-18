@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation check: break classify.py / horizon.py / bazaar.py / history.py / docs/tracker.mjs one way at a time on a
+"""Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / docs/tracker.mjs one way at a time on a
 temp copy; that module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
 Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails."""
 import shutil
@@ -91,11 +91,36 @@ MUTANTS = [
     ('js: months unsorted', 'docs/tracker.mjs', 'return [...out.keys()].sort().map(', 'return [...out.keys()].map('),
     ('issuer unchecked', 'horizon.py', '\n                    or ch.get("asset_issuer") != ISSUERS.get((network, token))):', '):'),
     ('js: issuer unchecked', 'docs/tracker.mjs', ' || ch.asset_issuer !== ISSUERS[`${network}|${token}`]) return;', ') return;'),
+    ('scval: i128 high word dropped', 'scval.py', 'hi, lo = r.i64(), r.u64()\n        return (hi << 64) | lo', 'hi, lo = r.i64(), r.u64()\n        return lo'),
+    ('scval: i128 high word unsigned', 'scval.py', 'hi, lo = r.i64(), r.u64()', 'hi, lo = r.u64(), r.u64()'),
+    ('scval: padding not skipped', 'scval.py', '        self.take(-n % 4)\n', '        pass\n'),
+    ('scval: trailing bytes allowed', 'scval.py', 'if r.i != len(r.b):', 'if False:'),
+    ('scval: crc polynomial', 'scval.py', '^ 0x1021)', '^ 0x8005)'),
+    ('scval: checksum unchecked', 'scval.py', 'if struct.pack("<H", crc16(payload)) != crc:', 'if False:'),
+    ('scval: crc byte order', 'scval.py', 'payload += struct.pack("<H", crc16(payload))', 'payload += struct.pack(">H", crc16(payload))'),
+    ('scval: account as contract', 'scval.py', 'return strkey(V_ACCOUNT, r.take(32))', 'return strkey(V_CONTRACT, r.take(32))'),
+    ('scval: vec presence flag ignored', 'scval.py', 'if not r.u32():\n            return None\n        return [scval(r)', 'return [scval(r)'),
+    ('scval: pool address unsupported', 'scval.py', '    if t == 4:\n        return strkey(V_POOL', '    if False:\n        return strkey(V_POOL'),
+    ('mpp: open shape unchecked', 'mpp.py', 'set(v) != OPEN_KEYS or ', ''),
+    ('mpp: undecodable open raises', 'mpp.py', '        except ValueError:\n            skipped += 1\n            continue', '        except KeyError:\n            skipped += 1\n            continue'),
+    ('mpp: unmatched not counted', 'mpp.py', 'unmatched += 1', 'pass'),
+    ('mpp: recipient unchecked', 'mpp.py', 'if v["to"] != c["to"] or ', 'if '),
+    ('mpp: duplicates counted', 'mpp.py', 'if e["id"] in seen:\n            continue', 'if False:\n            continue'),
+    ('mpp: payer = recipient', 'mpp.py', '"payer": c["from"]', '"payer": c["to"]'),
+    ('mpp: token names not per network', 'mpp.py', 'names = TOKENS[network]', 'names = TOKENS["stellar:testnet"]'),
+    ('mpp: unknown network allowed', 'mpp.py', 'if network not in classify.NETWORKS:\n        raise', 'if False:\n        raise'),
+    ('mpp: unknown token with 7 decimals', 'mpp.py', 'if k in KNOWN', 'if True'),
+    ('mpp: funders from recipients', 'mpp.py', '"funders": len({c["from"] for', '"funders": len({c["to"] for'),
+    ('mpp: scan stops after one page', 'mpp.py', 'if last >= r["latestLedger"] - 1 and len(r["events"]) < 1000:', 'if True:'),
+    ('mpp: full last page not re-asked', 'mpp.py', ' and len(r["events"]) < 1000:', ':'),
+    ('mpp: cursor not used', 'mpp.py', '        params = {"filters": [flt], "pagination": {"limit": 1000, "cursor": cursor}}', '        pass'),
+    ('mpp: starts at the latest ledger', 'mpp.py', 'start = h["oldestLedger"] + 1', 'start = h["latestLedger"] - 1'),
 ]
 
 
 TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "bazaar.py": "test_bazaar.py",
-         "docs/tracker.mjs": "test_parity.py", "history.py": "test_history.py"}
+         "docs/tracker.mjs": "test_parity.py", "history.py": "test_history.py",
+         "scval.py": "test_mpp.py", "mpp.py": "test_mpp.py"}
 
 
 def run(root, src):
@@ -108,7 +133,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix=".mut-", dir=HERE) as td:
         root = Path(td)
         for f in ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
-                  "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py"):
+                  "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py", "scval.py", "mpp.py", "test_mpp.py"):
             shutil.copy(HERE / f, root / f)
         (root / "docs").mkdir()
         shutil.copy(HERE / "docs" / "tracker.mjs", root / "docs" / "tracker.mjs")
