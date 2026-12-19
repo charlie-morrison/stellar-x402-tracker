@@ -1,0 +1,20 @@
+{
+ "by_token": {},
+ "channels_opened": 0,
+ "channels_settled": 0,
+ "first_open": null,
+ "funders": 0,
+ "gaps": 0,
+ "last_payment": null,
+ "ledgers_scanned": [
+  [
+   65961337,
+   66082295
+  ]
+ ],
+ "network": "stellar:pubnet",
+ "payments": 0,
+ "recipients": 0,
+ "updated": "2026-12-19T17:54:12Z",
+ "withdraw_unmatched": 0
+}

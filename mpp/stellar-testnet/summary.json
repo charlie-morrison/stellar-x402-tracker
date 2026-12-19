@@ -1,0 +1,65 @@
+{
+ "by_token": {
+  "CAM2JKDOUSEF4OXHORNA2RNPMWVS7FXIXRNNBN7Y5VDXII7FRPCMBL43": {
+   "payments": 1,
+   "volume_base_units": 120000000
+  },
+  "CAQ7SXSW2OVJLJZ4KX26J6NXBJFTX7KH2DZALU3B3HG764JG4DQO4GCA": {
+   "payments": 1,
+   "volume_base_units": 35000000
+  },
+  "CAT2MWFREASYPFPM3RAJ56MDCFIG4HFNVCH2LJTPMKPZB7T3UBAMSLR6": {
+   "payments": 1,
+   "volume_base_units": 88500
+  },
+  "CBOGGV54VPSCI3SOWT4HA3AAO25QHZDELHGSMXWNHNO5RX6GSW45OWKA": {
+   "payments": 2,
+   "volume_base_units": 375500
+  },
+  "CC5SOUEDWUNWJSWIKGVGRG2LV3F36NIF4TA3B3HSBFUZNVZQ454IC5SN": {
+   "payments": 1,
+   "volume_base_units": 120000000
+  },
+  "CCQ3ATGCCSAFDBA4R4WGGGZ67P6JP73JTQ4G66TPK33PHCYKRETKO2QM": {
+   "payments": 4,
+   "volume_base_units": 122500000
+  },
+  "CCRSLZWOG7A2UEXMTV6WDKATRGTPUXC5C2BWK3RBMP7E7IS2R4PPHXDO": {
+   "payments": 12,
+   "volume_base_units": 952500
+  },
+  "CDCRAPYOMBTAIMSNC3YHJ5UNECKZ47UUWK4EYLKHXYRJXQRU3E3ZI6IV": {
+   "payments": 1,
+   "volume_base_units": 120000000
+  },
+  "CDFVELOB7H3FRO2ELDCKAQFTM5ABRUBR3GN6WA6V66MQ6KAZUJ5YAQAC": {
+   "payments": 1,
+   "volume_base_units": 120000000
+  },
+  "USDC": {
+   "payments": 93,
+   "volume": "4.5954700"
+  },
+  "XLM": {
+   "payments": 36,
+   "volume": "25.1170024"
+  }
+ },
+ "channels_opened": 211,
+ "channels_settled": 149,
+ "first_open": "2026-12-13T06:04:32Z",
+ "funders": 88,
+ "gaps": 0,
+ "last_payment": "2026-12-19T17:38:25Z",
+ "ledgers_scanned": [
+  [
+   6214882,
+   6335840
+  ]
+ ],
+ "network": "stellar:testnet",
+ "payments": 153,
+ "recipients": 61,
+ "updated": "2026-12-19T17:54:26Z",
+ "withdraw_unmatched": 0
+}
