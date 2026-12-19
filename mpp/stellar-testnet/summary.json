@@ -54,12 +54,12 @@
  "ledgers_scanned": [
   [
    6214882,
-   6335840
+   6335982
   ]
  ],
  "network": "stellar:testnet",
  "payments": 153,
  "recipients": 61,
- "updated": "2026-12-19T17:54:26Z",
+ "updated": "2026-12-19T18:06:11Z",
  "withdraw_unmatched": 0
 }
