@@ -40,7 +40,7 @@ apart, so they do not inflate the totals. The history further down covers every 
 </div>
 <h2>History: payments to the listed sellers</h2>
 <p>From <code>history.py</code>, which pages through each listed seller's operations on Horizon and keeps only Circle
-USDC transfers to that seller whose fee the facilitator paid. This part is the crawler's last committed run, not
+USDC transfers to that seller whose fee the facilitator paid. This part is the crawler's last committed run (the daily Action continues it on the data branch), not
 live.</p>
 <p id="hist-sum">Loading…</p>
 <table>
@@ -65,6 +65,10 @@ are plain token transfers with no marker, so they are not counted.</p>
 </tbody>
 </table>
 </div>
+<p>Kept past the 7 days: once a day a GitHub Action (<code>archive.py</code>) saves the channel events to the
+<a href="https://github.com/charlie-morrison/stellar-x402-tracker/tree/data">data branch</a>, so a channel that pays out more
+than a week after it opened is still matched. Totals over everything kept so far:</p>
+<p id="mpp-archive">Loading…</p>
 <h2>What the labels mean</h2>
 <ul>
   <li><b>self</b>: payer and payee are the same account. Excluded from the clean numbers.</li>

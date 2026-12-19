@@ -12,7 +12,11 @@ const NET = {
     listed: "https://raw.githubusercontent.com/charlie-morrison/stellar-x402-tracker/main/listed/listed-stellar-pubnet.txt",
   },
 };
-const DAILY = "https://raw.githubusercontent.com/charlie-morrison/stellar-x402-tracker/main/data/stellar-pubnet/daily.json";
+const RAW = "https://raw.githubusercontent.com/charlie-morrison/stellar-x402-tracker";
+// the daily Action (.github/workflows/archive.yml) keeps these on the `data` branch; main holds the 17.12 copy
+const DAILY = [`${RAW}/data/history/stellar-pubnet/daily.json`, `${RAW}/main/data/stellar-pubnet/daily.json`];
+const ARCHIVE = { "stellar:pubnet": `${RAW}/data/mpp/stellar-pubnet/summary.json`,
+  "stellar:testnet": `${RAW}/data/mpp/stellar-testnet/summary.json` };
 const TIMEOUT_MS = 20000;
 const $ = (id) => document.getElementById(id);
 
@@ -116,13 +120,19 @@ function render({ s, rows, net }) {
 // the committed history (history.py's last run), not live: fetched separately so the live part never waits on it
 async function history() {
   try {
-    const daily = await getJSON(DAILY);
+    let daily, from = "data branch";
+    try {
+      daily = await getJSON(DAILY[0]);
+    } catch {
+      daily = await getJSON(DAILY[1]);
+      from = "main, 17.12 copy";
+    }
     const days = Object.keys(daily).sort();
     const ms = months(daily);
     const total = ms.reduce((a, [, c]) => a + c, 0);
     const vol = ms.reduce((a, [, , v]) => a + v, 0n);
     $("hist-sum").textContent = `${total} x402 payments, ${fmtAmount(vol)} USDC, on ${days.length} days from ${days[0]} `
-      + `to ${days[days.length - 1]} (the last day in the data).`;
+      + `to ${days[days.length - 1]} (the last day in the data; read from the ${from}).`;
     $("hist").replaceChildren(...ms.map(([m, c, v]) => {
       const tr = document.createElement("tr");
       tr.innerHTML = `<td></td><td class="num"></td><td class="num"></td>`;
@@ -181,8 +191,25 @@ async function mppNet(network) {
   }
 }
 
+// MPP events kept by the daily Action past the RPC's 7 days: totals over everything kept so far
+async function archive() {
+  const part = async (network, name) => {
+    try {
+      const s = await getJSON(ARCHIVE[network]);
+      const r = s.ledgers_scanned, gaps = s.gaps ? `, ${s.gaps} gap(s) never scanned` : ", no gaps";
+      return `${name}: ${s.channels_opened} channels, ${s.payments} payments, ledgers ${r[0][0]}–${r[r.length - 1][1]}${gaps}`
+        + ` (updated ${s.updated})`;
+    } catch (e) {
+      return `${name}: could not load (${e.name === "AbortError" ? "timed out" : e.message})`;
+    }
+  };
+  const [m, t] = await Promise.all([part("stellar:pubnet", "mainnet"), part("stellar:testnet", "testnet")]);
+  $("mpp-archive").textContent = `${m}. ${t}.`;
+}
+
 export async function main() {
   history();
+  archive();
   mppNet("stellar:pubnet");
   mppNet("stellar:testnet");
   const limit = Math.min(Math.max(parseInt(new URLSearchParams(location.search).get("limit") || "30", 10) || 30, 1), 100);

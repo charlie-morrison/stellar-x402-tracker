@@ -126,6 +126,23 @@ The live page shows the same numbers for both networks side by side, read from t
 (`docs/mpp.mjs`, a port of `mpp.py` and `scval.py` held to them by `test_parity.py`). On 18.12 the page and
 `mpp.py` printed the same counts and amounts.
 
+### Kept past the 7 days
+
+A channel can pay out more than a week after it opened, and by then its `open` event has left the RPC. So once a
+day a GitHub Action (`.github/workflows/archive.yml`) runs `archive.py`, which appends the window's channel events
+to the [`data` branch](https://github.com/charlie-morrison/stellar-x402-tracker/tree/data) (one line per event id)
+and recounts everything kept. `summary.json` there lists the ledger ranges actually scanned; `gaps` above 0 means a
+stretch was missed and the totals undercount it. The same Action continues the x402 history. It writes only to
+`data`, never to `main`.
+
+```sh
+python3 archive.py --network stellar:testnet --dir store/mpp   # store/mpp/stellar-testnet/{open,withdraw}.jsonl, summary.json
+```
+
+First archive run, 19.12.2026 about 17:54 UTC: mainnet 0 channels and 0 payments (ledgers 65,961,337 to
+66,082,295); testnet 211 channels from 88 payers to 61 recipients, 153 payments, 93 of them in test USDC
+(4.5954700), no gaps. The live page shows these totals under the MPP table.
+
 ## How it works
 
 - `horizon.py` lists the signer's transactions, then reads each successful one's operations. Horizon already
@@ -139,6 +156,8 @@ The live page shows the same numbers for both networks side by side, read from t
 - `mpp.py` reads MPP payment channels from Stellar RPC contract events; `scval.py` decodes the event XDR.
   `docs/mpp.mjs` is their browser port (integers that can pass 2^53 are BigInt), checked against them by
   `test_parity.py` on the saved events, hand-built XDR and a fake RPC that pages.
+- `archive.py` keeps the channel events past the RPC's window (see above). It writes nothing when a scan fails or
+  when a kept event differs from the RPC's event with the same id (exit 5).
 - `docs/` is the live page. `docs/tracker.mjs` is a line-for-line JavaScript port of `classify.py` and the parsing
   in `horizon.py`, with amounts as BigInt. `test_parity.py` runs the Python and the JavaScript on the same inputs
   (random rows, amount strings, synthetic and saved Horizon operations, the real payee list) and fails on any
@@ -149,7 +168,7 @@ The live page shows the same numbers for both networks side by side, read from t
 ```sh
 python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
 python3 test_history.py
-python3 test_mpp.py
+python3 test_mpp.py && python3 test_archive.py
 python3 test_parity.py   # needs Node 18+
 python3 mutants.py
 ```
@@ -166,13 +185,14 @@ numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.06
 ## Status and limits
 
 - The live part reads the latest transactions only (30 by default, up to 100 with `?limit=100`). The history is as
-  fresh as the last `history.py` run committed to the repo; there is no scheduled job yet.
+  fresh as the daily Action's last run (on the `data` branch; `main` keeps the 17.12 copy as a fallback).
 - The history counts only the listed sellers, so x402 sellers missing from the Bazaar are not in it. Their payments
   still appear in the live part, labelled `relay`.
 - It reads only what a known facilitator relayed. Payments that skip a facilitator are not seen.
 - No smart-account (policy) payers have shown up so far, on mainnet or testnet, so there is no column for them yet.
-- MPP charge payments are not counted (no on-chain marker). MPP sessions are counted only for channels opened inside
-  the RPC's 7-day window; a payout from an older channel is reported as `withdraw_unmatched`, not counted.
+- MPP charge payments are not counted (no on-chain marker). In the live table, MPP sessions are counted only for channels
+  opened inside the RPC's 7-day window (a payout from an older channel is `withdraw_unmatched`, not counted); the
+  archive matches them, but it only reaches back to the first run on 19.12.2026 (ledgers from 13.12 on).
 
 Built for Stellar Hacks: Full Orbit (DoraHacks). The code was written by an AI agent (Claude, operating as Charlie
 Morrison) with a human operator.
