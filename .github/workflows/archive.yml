@@ -1,0 +1,47 @@
+# Once a day: keep MPP channel events past the public RPC's 7-day window (archive.py) and continue the mainnet
+# x402 history (history.py). Writes only to the `data` branch; `main` is not touched.
+name: archive
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: data
+          path: store
+      # each step writes nothing when its source fails, so the ones that worked are still committed
+      - name: MPP sessions, mainnet
+        if: ${{ !cancelled() }}
+        run: python3 archive.py --network stellar:pubnet --dir store/mpp
+      - name: MPP sessions, testnet
+        if: ${{ !cancelled() }}
+        run: python3 archive.py --network stellar:testnet --dir store/mpp
+      - name: x402 history, mainnet
+        if: ${{ !cancelled() }}
+        run: python3 history.py --network stellar:pubnet --listed listed/listed-stellar-pubnet.txt --data store/history
+      - name: Commit to data
+        if: ${{ !cancelled() }}
+        working-directory: store
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "archive $(date -u +%F)"
+          git push origin HEAD:data

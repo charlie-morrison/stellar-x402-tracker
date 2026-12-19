@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / docs/tracker.mjs one way at a time on a
+"""Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / archive.py / docs/tracker.mjs one way at a time on a
 temp copy; that module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
-Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails."""
+Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails.
+`python3 mutants.py archive` runs only the mutants whose name contains "archive" (the control still runs every test)."""
 import shutil
 import subprocess
 import sys
@@ -144,12 +145,27 @@ MUTANTS = [
     ('js-mpp: full last page not re-asked', 'docs/mpp.mjs', ' && r.events.length < 1000) return', ') return'),
     ('js-mpp: cursor not used', 'docs/mpp.mjs', 'params = { filters: [flt], pagination: { limit: 1000, cursor } };', ';'),
     ('js-mpp: starts at the latest ledger', 'docs/mpp.mjs', 'const start = h.oldestLedger + 1;', 'const start = h.latestLedger - 1;'),
+    ("archive: conflict ignored", "archive.py", "elif old != rec:\n            conflicts += 1", "elif False:\n            conflicts += 1"),
+    ("archive: conflict still writes", "archive.py", "if c1 or c2:", "if False:"),
+    ("archive: new event dropped", "archive.py", "store[rec[\"id\"]] = rec\n", "pass\n"),
+    ("archive: list withdraw kept", "archive.py", "return isinstance(v, dict) and set(v) == mpp.WITHDRAW_KEYS", "return True"),
+    ("archive: any open kept", "archive.py", "return bool(mpp.channels([e])[0])", "return True"),
+    ("archive: extra fields kept", "archive.py", "rec = {k: e[k] for k in FIELDS}", "rec = dict(e)"),
+    ("archive: unsorted save", "archive.py", "for k in sorted(store):", "for k in store:"),
+    ("archive: union not intersection", "archive.py", "lo, hi = max(first, wfirst), min(last, wlast)", "lo, hi = min(first, wfirst), max(last, wlast)"),
+    ("archive: adjacent ranges apart", "archive.py", "if out and a <= out[-1][1] + 1:", "if out and a <= out[-1][1]:"),
+    ("archive: overlap shrinks", "archive.py", "out[-1][1] = max(out[-1][1], b)", "out[-1][1] = b"),
+    ("archive: old ranges forgotten", "archive.py", "merge_ranges(old.get(\"ledgers_scanned\", []), (lo, hi))", "merge_ranges([], (lo, hi))"),
+    ("archive: gaps off by one", "archive.py", "\"gaps\": max(len(ranges) - 1, 0)", "\"gaps\": len(ranges)"),
+    ("archive: empty window allowed", "archive.py", "if hi < lo:", "if False:"),
+    ("archive: kept events not loaded", "archive.py", "store[e[\"id\"]] = e\n", "pass\n"),
 ]
 
 
 TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "bazaar.py": "test_bazaar.py",
          "docs/tracker.mjs": "test_parity.py", "history.py": "test_history.py",
-         "scval.py": "test_mpp.py", "mpp.py": "test_mpp.py", "docs/mpp.mjs": "test_parity.py"}
+         "scval.py": "test_mpp.py", "mpp.py": "test_mpp.py", "docs/mpp.mjs": "test_parity.py",
+         "archive.py": "test_archive.py"}
 
 
 def run(root, src):
@@ -159,10 +175,13 @@ def run(root, src):
 
 def main():
     bad = 0
+    only = sys.argv[1] if len(sys.argv) > 1 else ""
+    chosen = [m for m in MUTANTS if only in m[0]]
     with tempfile.TemporaryDirectory(prefix=".mut-", dir=HERE) as td:
         root = Path(td)
         for f in ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
-                  "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py", "scval.py", "mpp.py", "test_mpp.py"):
+                  "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py", "scval.py", "mpp.py", "test_mpp.py",
+                  "archive.py", "test_archive.py"):
             shutil.copy(HERE / f, root / f)
         (root / "docs").mkdir()
         shutil.copy(HERE / "docs" / "tracker.mjs", root / "docs" / "tracker.mjs")
@@ -175,7 +194,7 @@ def main():
                 print("CONTROL RED (unmutated copy fails!)", src)
                 return 4
         print("CONTROL GREEN")
-        for name, src, old, new in MUTANTS:
+        for name, src, old, new in chosen:
             orig = (root / src).read_text()
             if orig.count(old) != 1:
                 print("NOT APPLIED", name)
@@ -185,7 +204,7 @@ def main():
             print(("RED " if red else "SURVIVED ") + name)
             bad += 0 if red else 1
             (root / src).write_text(orig)
-    print(f"{len(MUTANTS) - bad}/{len(MUTANTS)} mutants red")
+    print(f"{len(chosen) - bad}/{len(chosen)} mutants red" + (f" (only '{only}')" if only else ""))
     return 1 if bad else 0
 
 
