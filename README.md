@@ -177,8 +177,8 @@ The tests run offline; their fixtures are a real testnet settlement, a real page
 and real channel events saved from Stellar RPC. `mutants.py` breaks the code on purpose, and every broken copy must
 fail a test.
 
-Status on 18.12.2026: all six test files pass and 131/131 mutants are caught (54 of them in the JavaScript
-ports, 16 in `history.py`, 27 in `mpp.py` and `scval.py`).
+Status on 19.12.2026: all seven test files pass and 145/145 mutants are caught (54 of them in the JavaScript
+ports, 16 in `history.py`, 27 in `mpp.py` and `scval.py`, 14 in `archive.py`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
 numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).
 
