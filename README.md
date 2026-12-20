@@ -26,6 +26,18 @@ A dashboard that counts transactions would have reported those as payments.
 Nobody else counts these on Stellar yet. Dune's agentic payments table, for example, covers x402 on Base, Polygon
 and Solana and MPP only on Tempo (its documentation, read 18.12.2026).
 
+## On-chain references
+
+Things a reviewer can open on stellar.expert to check the numbers by hand:
+
+- Mainnet facilitator fee account read by the tracker: [`GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG64DYOUIWYIF3M`](https://stellar.expert/explorer/public/account/GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG64DYOUIWYIF3M).
+- One x402 payment it relayed (19.12.2026 10:32Z, 0.001 USDC to a seller listed in the x402 Bazaar, fee-bumped by
+  that account): [`a8bd6583…9f68e94`](https://stellar.expert/explorer/public/tx/a8bd6583ef70cd9cabda90e4a3f96dae88b1d42a1dbee9a69d7decc4a9f68e94).
+- One testnet MPP payment channel: contract [`CCGAY2IRNJLJ4RWLQIANJC6C6WDQHN5XOWH24F6OEHCJKMOWZKIODZPL`](https://stellar.expert/explorer/testnet/contract/CCGAY2IRNJLJ4RWLQIANJC6C6WDQHN5XOWH24F6OEHCJKMOWZKIODZPL)
+  and its `withdraw` payout on 20.12.2026 10:07Z, [`1e8bc5aa…d7bfaed88`](https://stellar.expert/explorer/testnet/tx/1e8bc5aa405c67921f96c2eb220a31e717456f5afd8b98bae7990f1d7bfaed88).
+
+The tracker reads chains only: it deploys no contract and sends no transaction.
+
 ## How to run
 
 The quickest way is the live page above. On your own machine:
