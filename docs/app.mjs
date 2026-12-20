@@ -17,6 +17,7 @@ const RAW = "https://raw.githubusercontent.com/charlie-morrison/stellar-x402-tra
 const DAILY = [`${RAW}/data/history/stellar-pubnet/daily.json`, `${RAW}/main/data/stellar-pubnet/daily.json`];
 const ARCHIVE = { "stellar:pubnet": `${RAW}/data/mpp/stellar-pubnet/summary.json`,
   "stellar:testnet": `${RAW}/data/mpp/stellar-testnet/summary.json` };
+const CHECKS = { links: `${RAW}/data/checks/stellar-pubnet-links.json`, fees: `${RAW}/data/checks/stellar-pubnet-feepayers.json` };
 const TIMEOUT_MS = 20000;
 const $ = (id) => document.getElementById(id);
 
@@ -207,8 +208,34 @@ async function archive() {
   $("mpp-archive").textContent = `${m}. ${t}.`;
 }
 
+// links.py and feepayers.py output from the daily Action: shown as written, nothing is added to the x402 numbers
+async function checks() {
+  const why = (e) => (e.name === "AbortError" ? "timed out" : e.message);
+  let a, b;
+  try {
+    const l = await getJSON(CHECKS.links);
+    const linked = Object.values(l.linked).reduce((x, y) => x + y, 0);
+    a = `Of ${l.x402} x402 payments in the history, ${linked} (${l.linked_units} USDC) come from payers linked to their `
+      + `seller by account creation; ${l.independent} (${l.independent_units} USDC) come from ${l.independent_payers} `
+      + `independent payer(s)`;
+  } catch (e) {
+    a = `Linked payers: could not load (${why(e)})`;
+  }
+  try {
+    const f = await getJSON(CHECKS.fees);
+    const t = f.totals || {};
+    b = `USDC transfers into the listed sellers by who paid the fee: known facilitator ${t.facilitator || 0}, `
+      + `other sponsors ${t.other_sponsor || 0}, the payer ${t.payer_paid || 0}, the seller ${t.seller_paid || 0}`
+      + (f.complete ? "" : " (crawl incomplete)");
+  } catch (e) {
+    b = `Fee payers: could not load (${why(e)})`;
+  }
+  $("checks").textContent = `${a}. ${b}.`;
+}
+
 export async function main() {
   history();
+  checks();
   archive();
   mppNet("stellar:pubnet");
   mppNet("stellar:testnet");
