@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / archive.py / docs/tracker.mjs one way at a time on a
+"""Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / archive.py / feepayers.py / links.py / docs/tracker.mjs one way at a time on a
 temp copy; that module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
 Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails.
 `python3 mutants.py archive` runs only the mutants whose name contains "archive" (the control still runs every test)."""
@@ -159,13 +159,45 @@ MUTANTS = [
     ("archive: gaps off by one", "archive.py", "\"gaps\": max(len(ranges) - 1, 0)", "\"gaps\": len(ranges)"),
     ("archive: empty window allowed", "archive.py", "if hi < lo:", "if False:"),
     ("archive: kept events not loaded", "archive.py", "store[e[\"id\"]] = e\n", "pass\n"),
+    ("fee: failed kept", "feepayers.py", "or not op.get(\"transaction_successful\"):", "or False:"),
+    ("fee: any op type", "feepayers.py", "if op.get(\"type\") != \"invoke_host_function\" or", "if False or"),
+    ("fee: mint counted", "feepayers.py", "if (ch.get(\"type\") != \"transfer\" or", "if (False or"),
+    ("fee: any issuer", "feepayers.py", "or ch.get(\"asset_issuer\") != history.USDC_ISSUER[network] or", "or False or"),
+    ("fee: any recipient", "feepayers.py", " or ch.get(\"to\") != seller):", "):"),
+    ("fee: inner source over fee account", "feepayers.py", "fee = tx.get(\"fee_account\") or tx.get(\"source_account\", \"\")", "fee = tx.get(\"source_account\", \"\")"),
+    ("fee: payer check before known", "feepayers.py", "    if fee_payer in known:\n        return \"facilitator\"\n    if fee_payer == sender:\n        return \"payer_paid\"",
+     "    if fee_payer == sender:\n        return \"payer_paid\"\n    if fee_payer in known:\n        return \"facilitator\""),
+    ("fee: payer_paid dropped", "feepayers.py", "if fee_payer == sender:", "if False:"),
+    ("fee: seller_paid dropped", "feepayers.py", "if fee_payer == seller:", "if False:"),
+    ("fee: duplicates counted", "feepayers.py", "if key in seen:", "if False:"),
+    ("fee: payers from seller", "feepayers.py", "s[\"payers\"].add(sender)", "s[\"payers\"].add(seller)"),
+    ("fee: first is the newest", "feepayers.py", "min(s[\"first\"], at)", "max(s[\"first\"], at)"),
+    ("fee: volume not added", "feepayers.py", "s[\"units\"] += units", "s[\"units\"] += 0"),
+    ("fee: lightest first", "feepayers.py", "key=lambda r: (-r[\"transfers\"], r[\"fee_payer\"])", "key=lambda r: (r[\"transfers\"], r[\"fee_payer\"])"),
+    ("fee: stops after one page", "feepayers.py", "if len(recs) < history.PAGE:", "if True:"),
+    ("fee: cursor not advanced", "feepayers.py", "cur = recs[-1][\"paging_token\"]", "pass"),
+    ("fee: max pages ignored", "feepayers.py", "if pages >= max_pages:", "if False:"),
+    ("fee: change index dropped", "feepayers.py", "{history.op_index(op['id'])}:{j}\"", "{history.op_index(op['id'])}\""),
+    ('links: seller-created check off', 'links.py', 'if cp is not None and cp == seller:', 'if False:'),
+    ('links: payer-created check off', 'links.py', 'if cs is not None and cs == payer:', 'if False:'),
+    ('links: same creator off', 'links.py', 'if cp is not None and cp == cs:', 'if False:'),
+    ('links: unknown creators link', 'links.py', 'if cp is not None and cp == cs:', 'if cp == cs:'),
+    ('links: kinds swapped', 'links.py', 'return "seller_created_payer"', 'return "payer_created_seller"'),
+    ('links: any first op', 'links.py', 'if recs and recs[0].get("type") == "create_account" and recs[0].get("account") == account:', 'if recs:'),
+    ("links: other account's creator", 'links.py', ' and recs[0].get("account") == account:', ':'),
+    ('links: non-x402 counted', 'links.py', 'or classify.label(p, listed) != "x402":', 'or False:'),
+    ('links: duplicates counted', 'links.py', 'if p.tx in seen or', 'if False or'),
+    ('links: linked volume lost', 'links.py', 'out["linked_units"] += p.amount', 'out["linked_units"] += 0'),
+    ('links: independent payers from seller', 'links.py', 'out["independent_payers"].add(p.payer)', 'out["independent_payers"].add(p.payee)'),
+    ('links: cache ignored', 'links.py', 'if a in cache:', 'if False:'),
+    ('links: pairs lightest first', 'links.py', 'key=lambda r: (-r["payments"],', 'key=lambda r: (r["payments"],'),
 ]
 
 
 TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "bazaar.py": "test_bazaar.py",
          "docs/tracker.mjs": "test_parity.py", "history.py": "test_history.py",
          "scval.py": "test_mpp.py", "mpp.py": "test_mpp.py", "docs/mpp.mjs": "test_parity.py",
-         "archive.py": "test_archive.py"}
+         "archive.py": "test_archive.py", "feepayers.py": "test_feepayers.py", "links.py": "test_links.py"}
 
 
 def run(root, src):
@@ -181,7 +213,7 @@ def main():
         root = Path(td)
         for f in ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
                   "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py", "scval.py", "mpp.py", "test_mpp.py",
-                  "archive.py", "test_archive.py"):
+                  "archive.py", "test_archive.py", "feepayers.py", "test_feepayers.py", "links.py", "test_links.py"):
             shutil.copy(HERE / f, root / f)
         (root / "docs").mkdir()
         shutil.copy(HERE / "docs" / "tracker.mjs", root / "docs" / "tracker.mjs")

@@ -1,0 +1,599 @@
+{
+ "_note": "Horizon /accounts/GDNJXCKW...WWRL/operations?order=desc&limit=200&join=transactions, fetched 2026-12-20 ~11:40Z. 11 of the 200 records kept in their original order: 6 USDC transfers whose fee GD6ZLGJJ...ZZSD paid, 2 relayed by GA5SXMFJ...IF3M, 2 classic 0.0000001 payments, 1 claimable balance. Transaction envelope/result/meta fields dropped to keep the file small.",
+ "_embedded": {
+  "records": [
+   {
+    "id": "283839978977787905",
+    "paging_token": "283839978977787905",
+    "transaction_successful": true,
+    "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+    "type": "invoke_host_function",
+    "type_i": 24,
+    "created_at": "2026-12-19T23:56:35Z",
+    "transaction_hash": "39d8a2baef4e360ccd5482fa2c59ffb831019b21446e6fd06ccccfa66d631d18",
+    "transaction": {
+     "id": "39d8a2baef4e360ccd5482fa2c59ffb831019b21446e6fd06ccccfa66d631d18",
+     "paging_token": "283839978977787904",
+     "successful": true,
+     "hash": "39d8a2baef4e360ccd5482fa2c59ffb831019b21446e6fd06ccccfa66d631d18",
+     "ledger": 66086645,
+     "created_at": "2026-12-19T23:56:35Z",
+     "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "source_account_sequence": "274562471660880517",
+     "fee_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "fee_charged": "12115",
+     "max_fee": "67181",
+     "operation_count": 1,
+     "memo_type": "none"
+    },
+    "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+    "parameters": [
+     {
+      "value": "AAAAEgAAAAGt785ZruUpaPdgYdSUwlJbdWWfpClqZfSZ7ynlZHfklg==",
+      "type": "Address"
+     },
+     {
+      "value": "AAAADwAAAAh0cmFuc2Zlcg==",
+      "type": "Sym"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAAQaGNPFQvARmh/GlOo0FXZXi5JaNzX5M8vSX43K65Htw=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAA2puJVv5Z8xCVf7/J2fTXsJaGGio5lD4qm+baESwZyps=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAACgAAAAAAAAAAAAAAAAAAJxA=",
+      "type": "I128"
+     }
+    ],
+    "address": "",
+    "salt": "",
+    "asset_balance_changes": [
+     {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "type": "transfer",
+      "from": "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
+      "to": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "amount": "0.0010000"
+     }
+    ]
+   },
+   {
+    "id": "283828876487933953",
+    "paging_token": "283828876487933953",
+    "transaction_successful": true,
+    "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+    "type": "invoke_host_function",
+    "type_i": 24,
+    "created_at": "2026-12-19T20:21:09Z",
+    "transaction_hash": "606bc7c004a7e237c413effe8a122931c01bcb0665ba3c20542f164a944a541a",
+    "transaction": {
+     "id": "606bc7c004a7e237c413effe8a122931c01bcb0665ba3c20542f164a944a541a",
+     "paging_token": "283828876487933952",
+     "successful": true,
+     "hash": "606bc7c004a7e237c413effe8a122931c01bcb0665ba3c20542f164a944a541a",
+     "ledger": 66084060,
+     "created_at": "2026-12-19T20:21:09Z",
+     "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "source_account_sequence": "274562471660880516",
+     "fee_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "fee_charged": "12115",
+     "max_fee": "67181",
+     "operation_count": 1,
+     "memo_type": "none"
+    },
+    "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+    "parameters": [
+     {
+      "value": "AAAAEgAAAAGt785ZruUpaPdgYdSUwlJbdWWfpClqZfSZ7ynlZHfklg==",
+      "type": "Address"
+     },
+     {
+      "value": "AAAADwAAAAh0cmFuc2Zlcg==",
+      "type": "Sym"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAAQaGNPFQvARmh/GlOo0FXZXi5JaNzX5M8vSX43K65Htw=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAA2puJVv5Z8xCVf7/J2fTXsJaGGio5lD4qm+baESwZyps=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAACgAAAAAAAAAAAAAAAAAAJxA=",
+      "type": "I128"
+     }
+    ],
+    "address": "",
+    "salt": "",
+    "asset_balance_changes": [
+     {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "type": "transfer",
+      "from": "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
+      "to": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "amount": "0.0010000"
+     }
+    ]
+   },
+   {
+    "id": "283821695302135809",
+    "paging_token": "283821695302135809",
+    "transaction_successful": true,
+    "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+    "type": "invoke_host_function",
+    "type_i": 24,
+    "created_at": "2026-12-19T18:01:48Z",
+    "transaction_hash": "07d9356d595b8f25cfd324460ac8f8e99b67e40651428469a4a89479879c60f6",
+    "transaction": {
+     "id": "07d9356d595b8f25cfd324460ac8f8e99b67e40651428469a4a89479879c60f6",
+     "paging_token": "283821695302135808",
+     "successful": true,
+     "hash": "07d9356d595b8f25cfd324460ac8f8e99b67e40651428469a4a89479879c60f6",
+     "ledger": 66082388,
+     "created_at": "2026-12-19T18:01:48Z",
+     "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "source_account_sequence": "274562471660880515",
+     "fee_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "fee_charged": "12105",
+     "max_fee": "67170",
+     "operation_count": 1,
+     "memo_type": "none"
+    },
+    "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+    "parameters": [
+     {
+      "value": "AAAAEgAAAAGt785ZruUpaPdgYdSUwlJbdWWfpClqZfSZ7ynlZHfklg==",
+      "type": "Address"
+     },
+     {
+      "value": "AAAADwAAAAh0cmFuc2Zlcg==",
+      "type": "Sym"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAAiOp8Mj/iiub4gmmAy/7AptqH272yafctfZibeZSCm6U=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAA2puJVv5Z8xCVf7/J2fTXsJaGGio5lD4qm+baESwZyps=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAACgAAAAAAAAAAAAAAAAABhqA=",
+      "type": "I128"
+     }
+    ],
+    "address": "",
+    "salt": "",
+    "asset_balance_changes": [
+     {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "type": "transfer",
+      "from": "GCEOU7BSH7RIVZXYQJUYBS76YCTNVB63XWZGT5ZNPWMJW6MUQKN2KX7C",
+      "to": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "amount": "0.0100000"
+     }
+    ]
+   },
+   {
+    "id": "283783392784613377",
+    "paging_token": "283783392784613377",
+    "transaction_successful": true,
+    "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+    "type": "invoke_host_function",
+    "type_i": 24,
+    "created_at": "2026-12-19T05:38:32Z",
+    "transaction_hash": "7130bb76c30415a8861b928b3fb71db6a771eed29c9e35dbcd6ae0a343d1f462",
+    "transaction": {
+     "id": "7130bb76c30415a8861b928b3fb71db6a771eed29c9e35dbcd6ae0a343d1f462",
+     "paging_token": "283783392784613376",
+     "successful": true,
+     "hash": "7130bb76c30415a8861b928b3fb71db6a771eed29c9e35dbcd6ae0a343d1f462",
+     "ledger": 66073470,
+     "created_at": "2026-12-19T05:38:32Z",
+     "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "source_account_sequence": "274562471660880514",
+     "fee_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "fee_charged": "12103",
+     "max_fee": "67169",
+     "operation_count": 1,
+     "memo_type": "none"
+    },
+    "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+    "parameters": [
+     {
+      "value": "AAAAEgAAAAGt785ZruUpaPdgYdSUwlJbdWWfpClqZfSZ7ynlZHfklg==",
+      "type": "Address"
+     },
+     {
+      "value": "AAAADwAAAAh0cmFuc2Zlcg==",
+      "type": "Sym"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAAiOp8Mj/iiub4gmmAy/7AptqH272yafctfZibeZSCm6U=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAA2puJVv5Z8xCVf7/J2fTXsJaGGio5lD4qm+baESwZyps=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAACgAAAAAAAAAAAAAAAAAD0JA=",
+      "type": "I128"
+     }
+    ],
+    "address": "",
+    "salt": "",
+    "asset_balance_changes": [
+     {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "type": "transfer",
+      "from": "GCEOU7BSH7RIVZXYQJUYBS76YCTNVB63XWZGT5ZNPWMJW6MUQKN2KX7C",
+      "to": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "amount": "0.0250000"
+     }
+    ]
+   },
+   {
+    "id": "283767776284614657",
+    "paging_token": "283767776284614657",
+    "transaction_successful": true,
+    "source_account": "GATRSI75HK4RFUOBMVXU6R6OSC64SSSVWWZQX2Y5SFJ6WQBXET7AAPPO",
+    "type": "invoke_host_function",
+    "type_i": 24,
+    "created_at": "2026-12-19T00:35:30Z",
+    "transaction_hash": "ddd0dfd95722390ce7424ae3a2aa9a042968998ef5efc41d9140daff706b7290",
+    "transaction": {
+     "id": "ddd0dfd95722390ce7424ae3a2aa9a042968998ef5efc41d9140daff706b7290",
+     "paging_token": "283767776284614656",
+     "successful": true,
+     "hash": "ddd0dfd95722390ce7424ae3a2aa9a042968998ef5efc41d9140daff706b7290",
+     "ledger": 66069834,
+     "created_at": "2026-12-19T00:35:30Z",
+     "source_account": "GATRSI75HK4RFUOBMVXU6R6OSC64SSSVWWZQX2Y5SFJ6WQBXET7AAPPO",
+     "source_account_sequence": "261918221085492847",
+     "fee_account": "GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG64DYOUIWYIF3M",
+     "fee_charged": "12215",
+     "max_fee": "17484",
+     "operation_count": 1,
+     "memo_type": "none"
+    },
+    "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+    "parameters": [
+     {
+      "value": "AAAAEgAAAAGt785ZruUpaPdgYdSUwlJbdWWfpClqZfSZ7ynlZHfklg==",
+      "type": "Address"
+     },
+     {
+      "value": "AAAADwAAAAh0cmFuc2Zlcg==",
+      "type": "Sym"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAAQaGNPFQvARmh/GlOo0FXZXi5JaNzX5M8vSX43K65Htw=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAA2puJVv5Z8xCVf7/J2fTXsJaGGio5lD4qm+baESwZyps=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAACgAAAAAAAAAAAAAAAAAAJxA=",
+      "type": "I128"
+     }
+    ],
+    "address": "",
+    "salt": "",
+    "asset_balance_changes": [
+     {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "type": "transfer",
+      "from": "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
+      "to": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "amount": "0.0010000"
+     }
+    ]
+   },
+   {
+    "id": "283757434001707009",
+    "paging_token": "283757434001707009",
+    "transaction_successful": true,
+    "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+    "type": "invoke_host_function",
+    "type_i": 24,
+    "created_at": "2026-12-18T21:14:47Z",
+    "transaction_hash": "645267d31c530d2584e46de18187efed30c4f4b6f86c95fe9b1199f90302b3e7",
+    "transaction": {
+     "id": "645267d31c530d2584e46de18187efed30c4f4b6f86c95fe9b1199f90302b3e7",
+     "paging_token": "283757434001707008",
+     "successful": true,
+     "hash": "645267d31c530d2584e46de18187efed30c4f4b6f86c95fe9b1199f90302b3e7",
+     "ledger": 66067426,
+     "created_at": "2026-12-18T21:14:47Z",
+     "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "source_account_sequence": "274562471660880513",
+     "fee_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "fee_charged": "12115",
+     "max_fee": "67181",
+     "operation_count": 1,
+     "memo_type": "none"
+    },
+    "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+    "parameters": [
+     {
+      "value": "AAAAEgAAAAGt785ZruUpaPdgYdSUwlJbdWWfpClqZfSZ7ynlZHfklg==",
+      "type": "Address"
+     },
+     {
+      "value": "AAAADwAAAAh0cmFuc2Zlcg==",
+      "type": "Sym"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAAQaGNPFQvARmh/GlOo0FXZXi5JaNzX5M8vSX43K65Htw=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAA2puJVv5Z8xCVf7/J2fTXsJaGGio5lD4qm+baESwZyps=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAACgAAAAAAAAAAAAAAAAAAJxA=",
+      "type": "I128"
+     }
+    ],
+    "address": "",
+    "salt": "",
+    "asset_balance_changes": [
+     {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "type": "transfer",
+      "from": "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
+      "to": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "amount": "0.0010000"
+     }
+    ]
+   },
+   {
+    "id": "283699881439858689",
+    "paging_token": "283699881439858689",
+    "transaction_successful": true,
+    "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+    "type": "invoke_host_function",
+    "type_i": 24,
+    "created_at": "2026-12-18T02:37:53Z",
+    "transaction_hash": "916d6d234e488885df8d45fe6ca6882dce4bb8daf2f800fcc5130668c6ef9305",
+    "transaction": {
+     "id": "916d6d234e488885df8d45fe6ca6882dce4bb8daf2f800fcc5130668c6ef9305",
+     "paging_token": "283699881439858688",
+     "successful": true,
+     "hash": "916d6d234e488885df8d45fe6ca6882dce4bb8daf2f800fcc5130668c6ef9305",
+     "ledger": 66054026,
+     "created_at": "2026-12-18T02:37:53Z",
+     "source_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "source_account_sequence": "274562471660880512",
+     "fee_account": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
+     "fee_charged": "12115",
+     "max_fee": "67181",
+     "operation_count": 1,
+     "memo_type": "none"
+    },
+    "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+    "parameters": [
+     {
+      "value": "AAAAEgAAAAGt785ZruUpaPdgYdSUwlJbdWWfpClqZfSZ7ynlZHfklg==",
+      "type": "Address"
+     },
+     {
+      "value": "AAAADwAAAAh0cmFuc2Zlcg==",
+      "type": "Sym"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAAQaGNPFQvARmh/GlOo0FXZXi5JaNzX5M8vSX43K65Htw=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAA2puJVv5Z8xCVf7/J2fTXsJaGGio5lD4qm+baESwZyps=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAACgAAAAAAAAAAAAAAAAAAJxA=",
+      "type": "I128"
+     }
+    ],
+    "address": "",
+    "salt": "",
+    "asset_balance_changes": [
+     {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "type": "transfer",
+      "from": "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
+      "to": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "amount": "0.0010000"
+     }
+    ]
+   },
+   {
+    "id": "283698086143971365",
+    "paging_token": "283698086143971365",
+    "transaction_successful": true,
+    "source_account": "GDFVNFGJTTEQMK36RLAIMCNEWTD37AAVBH3KT2FHXGDPQJIYTIVZPS4W",
+    "type": "payment",
+    "type_i": 1,
+    "created_at": "2026-12-18T02:03:02Z",
+    "transaction_hash": "c3fce2e4f884d781b2db2bf804f5eda12146fccb1ef2e0561b825a09418647b1",
+    "transaction": {
+     "memo": "FREE MINER: helixa.website",
+     "memo_bytes": "RlJFRSBNSU5FUjogaGVsaXhhLndlYnNpdGU=",
+     "id": "c3fce2e4f884d781b2db2bf804f5eda12146fccb1ef2e0561b825a09418647b1",
+     "paging_token": "283698086143971328",
+     "successful": true,
+     "hash": "c3fce2e4f884d781b2db2bf804f5eda12146fccb1ef2e0561b825a09418647b1",
+     "ledger": 66053608,
+     "created_at": "2026-12-18T02:03:02Z",
+     "source_account": "GDFVNFGJTTEQMK36RLAIMCNEWTD37AAVBH3KT2FHXGDPQJIYTIVZPS4W",
+     "source_account_sequence": "282449380236104751",
+     "fee_account": "GDFVNFGJTTEQMK36RLAIMCNEWTD37AAVBH3KT2FHXGDPQJIYTIVZPS4W",
+     "fee_charged": "10000",
+     "max_fee": "20000",
+     "operation_count": 100,
+     "memo_type": "text"
+    },
+    "asset_type": "native",
+    "from": "GDFVNFGJTTEQMK36RLAIMCNEWTD37AAVBH3KT2FHXGDPQJIYTIVZPS4W",
+    "to": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+    "amount": "0.0000001"
+   },
+   {
+    "id": "283610623430492161",
+    "paging_token": "283610623430492161",
+    "transaction_successful": true,
+    "source_account": "GBDWB56TV4KEFYIN3PP2KODQGMKN3K3LBVYCK3QUUZ6TDUZLFHEYNWIQ",
+    "type": "invoke_host_function",
+    "type_i": 24,
+    "created_at": "2026-12-16T21:45:38Z",
+    "transaction_hash": "5fb8b0d22c9e660ffe865433be191628a74bace91b4cef6e927a680a2b08ae44",
+    "transaction": {
+     "id": "5fb8b0d22c9e660ffe865433be191628a74bace91b4cef6e927a680a2b08ae44",
+     "paging_token": "283610623430492160",
+     "successful": true,
+     "hash": "5fb8b0d22c9e660ffe865433be191628a74bace91b4cef6e927a680a2b08ae44",
+     "ledger": 66033244,
+     "created_at": "2026-12-16T21:45:38Z",
+     "source_account": "GBDWB56TV4KEFYIN3PP2KODQGMKN3K3LBVYCK3QUUZ6TDUZLFHEYNWIQ",
+     "source_account_sequence": "264966612778485855",
+     "fee_account": "GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG64DYOUIWYIF3M",
+     "fee_charged": "12215",
+     "max_fee": "17484",
+     "operation_count": 1,
+     "memo_type": "none"
+    },
+    "function": "HostFunctionTypeHostFunctionTypeInvokeContract",
+    "parameters": [
+     {
+      "value": "AAAAEgAAAAGt785ZruUpaPdgYdSUwlJbdWWfpClqZfSZ7ynlZHfklg==",
+      "type": "Address"
+     },
+     {
+      "value": "AAAADwAAAAh0cmFuc2Zlcg==",
+      "type": "Sym"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAAQaGNPFQvARmh/GlOo0FXZXi5JaNzX5M8vSX43K65Htw=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAAEgAAAAAAAAAA2puJVv5Z8xCVf7/J2fTXsJaGGio5lD4qm+baESwZyps=",
+      "type": "Address"
+     },
+     {
+      "value": "AAAACgAAAAAAAAAAAAAAAAAAJxA=",
+      "type": "I128"
+     }
+    ],
+    "address": "",
+    "salt": "",
+    "asset_balance_changes": [
+     {
+      "asset_type": "credit_alphanum4",
+      "asset_code": "USDC",
+      "asset_issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "type": "transfer",
+      "from": "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4",
+      "to": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "amount": "0.0010000"
+     }
+    ]
+   },
+   {
+    "id": "283606414361108517",
+    "paging_token": "283606414361108517",
+    "transaction_successful": true,
+    "source_account": "GDFVNFGJTTEQMK36RLAIMCNEWTD37AAVBH3KT2FHXGDPQJIYTIVZPS4W",
+    "type": "payment",
+    "type_i": 1,
+    "created_at": "2026-12-16T20:23:58Z",
+    "transaction_hash": "2e986b9e19edc3de25879ffa9457cd4e1f5bb55beb7519192e9b7d0df54ef649",
+    "transaction": {
+     "memo": "FREE MINER: helixa.website",
+     "memo_bytes": "RlJFRSBNSU5FUjogaGVsaXhhLndlYnNpdGU=",
+     "id": "2e986b9e19edc3de25879ffa9457cd4e1f5bb55beb7519192e9b7d0df54ef649",
+     "paging_token": "283606414361108480",
+     "successful": true,
+     "hash": "2e986b9e19edc3de25879ffa9457cd4e1f5bb55beb7519192e9b7d0df54ef649",
+     "ledger": 66032264,
+     "created_at": "2026-12-16T20:23:58Z",
+     "source_account": "GDFVNFGJTTEQMK36RLAIMCNEWTD37AAVBH3KT2FHXGDPQJIYTIVZPS4W",
+     "source_account_sequence": "282449380236101802",
+     "fee_account": "GDFVNFGJTTEQMK36RLAIMCNEWTD37AAVBH3KT2FHXGDPQJIYTIVZPS4W",
+     "fee_charged": "10000",
+     "max_fee": "10000",
+     "operation_count": 100,
+     "memo_type": "text"
+    },
+    "asset_type": "native",
+    "from": "GDFVNFGJTTEQMK36RLAIMCNEWTD37AAVBH3KT2FHXGDPQJIYTIVZPS4W",
+    "to": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+    "amount": "0.0000001"
+   },
+   {
+    "id": "283585364726693942",
+    "paging_token": "283585364726693942",
+    "transaction_successful": true,
+    "source_account": "GBNVJNW3GM36SDFXYZM5YQLXZJCVMOW2AWZDJYCQQQ4NK6DWGAZN7QMT",
+    "type": "create_claimable_balance",
+    "type_i": 14,
+    "created_at": "2026-12-16T13:35:29Z",
+    "transaction_hash": "b8441bc7407a5ad57374a95fb9ce835600cda32998f9c520818beb41f998785c",
+    "transaction": {
+     "id": "b8441bc7407a5ad57374a95fb9ce835600cda32998f9c520818beb41f998785c",
+     "paging_token": "283585364726693888",
+     "successful": true,
+     "hash": "b8441bc7407a5ad57374a95fb9ce835600cda32998f9c520818beb41f998785c",
+     "ledger": 66027363,
+     "created_at": "2026-12-16T13:35:29Z",
+     "source_account": "GBNVJNW3GM36SDFXYZM5YQLXZJCVMOW2AWZDJYCQQQ4NK6DWGAZN7QMT",
+     "source_account_sequence": "282426887492349698",
+     "fee_account": "GBNVJNW3GM36SDFXYZM5YQLXZJCVMOW2AWZDJYCQQQ4NK6DWGAZN7QMT",
+     "fee_charged": "10000",
+     "max_fee": "10000",
+     "operation_count": 100,
+     "memo_type": "none"
+    },
+    "sponsor": "GBNVJNW3GM36SDFXYZM5YQLXZJCVMOW2AWZDJYCQQQ4NK6DWGAZN7QMT",
+    "asset": "HAX:GA2UJ4CQF46THLYUHAERAIBXGYD6LRLIZFFTLBZQCUZXPTQOVUFB7HXA",
+    "amount": "0.0999000",
+    "claimants": [
+     {
+      "destination": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+      "predicate": {
+       "unconditional": true
+      }
+     },
+     {
+      "destination": "GBNVJNW3GM36SDFXYZM5YQLXZJCVMOW2AWZDJYCQQQ4NK6DWGAZN7QMT",
+      "predicate": {
+       "unconditional": true
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
