@@ -155,6 +155,14 @@ Run on 20.12.2026 over the `data` branch history (511 x402 payments, 2.6590000 U
 
 It reads one Horizon request per account and caches the creators in `creators.json` next to the history.
 
+A contract address (`C…`, such as a smart account) has no `create_account`, and Horizon answers
+`/accounts/C…/operations` with HTTP 400. `links.py` does not ask Horizon about contracts. Their payments stay among
+the independent ones, because their link is never read, and `contract_payer_payments` counts them separately. The
+first contract payer appeared on 21.12.2026: `CCOEGPMG…LKDC` paid 0.0080000 USDC to `GCKTH26V…BU2L` (tx
+`41e289aa…2888`, fee paid by the known facilitator). That day the daily Action stopped on the 400 until this was
+fixed. Run again on 21.12.2026: 519 x402 payments (2.6870000 USDC). 116 are linked (0.3440000 USDC), the same as on
+20.12. The other 403 (2.3430000 USDC) come from 4 payers, and one of them is that contract.
+
 ## MPP sessions (payment channels)
 
 MPP on Stellar has two modes. A **charge** is one ordinary token transfer that the seller's own server submits, with

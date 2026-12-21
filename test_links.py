@@ -3,10 +3,13 @@
 The addresses and creators in REAL are the ones measured on mainnet on 20.12.2026 (seller GDNJXC... created payer
 GBA2DD...; GB7THT... and GBCVQC... share the creator GCSY7S...).
 """
+import contextlib
+import io
 import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 import classify
 import links
@@ -17,6 +20,7 @@ PAYER = "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4"
 S2, P2, C2 = ("GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2",
               "GBCVQCNFWPM3GDO4GPT4YEQ42ZHPY67QTJA3WN5ERQIKQDXKBX62SLNJ", "GCSY7S")
 IND = "GCEOU7BS"  # an independent payer (its creator funded neither side)
+CONTRACT = "CCOEGPMGIO77TWTXNBAW47UGHQYLCMBWKJELZFIPN6H7NDCE3GVOLKDC"  # contract payer seen on mainnet 21.12.2026
 REAL = {SELLER: "GBN6I2F3", PAYER: SELLER, S2: C2, P2: C2, IND: "GBQXHYYF"}
 LISTED = {SELLER, S2}
 
@@ -63,6 +67,18 @@ class Creator(unittest.TestCase):
         get, _ = fake_get({PAYER: [{"type": "create_account", "account": "GOTHER", "funder": SELLER}]})
         self.assertIsNone(links.creator_of(NET, PAYER, get))
 
+    def test_contract_never_asked(self):
+        # Horizon answers /accounts/C.../operations with HTTP 400; a contract has no create_account anyway
+        get, calls = fake_get({CONTRACT: [{"type": "create_account", "account": CONTRACT, "funder": SELLER}]})
+        self.assertIsNone(links.creator_of(NET, CONTRACT, get))
+        self.assertEqual(calls, [])
+
+    def test_contract_in_fill(self):
+        get, calls = fake_get({PAYER: [{"type": "create_account", "account": PAYER, "funder": SELLER}]})
+        cache = links.fill_creators(NET, {CONTRACT, PAYER}, {}, get=get, pause=0)
+        self.assertEqual(cache, {CONTRACT: None, PAYER: SELLER})
+        self.assertEqual(len(calls), 1)
+
     def test_cache_read_once(self):
         get, calls = fake_get({PAYER: [{"type": "create_account", "account": PAYER, "funder": SELLER}]})
         cache = {SELLER: "GBN6I2F3"}
@@ -86,6 +102,18 @@ class Summary(unittest.TestCase):
         self.assertEqual(s["linked_units"], "0.0050000")
         self.assertEqual((s["independent"], s["independent_units"], s["independent_payers"]), (3, "0.0070000", 2))
         self.assertEqual(s["x402"], s["independent"] + sum(s["linked"].values()))
+        self.assertEqual(s["contract_payer_payments"], 0)
+
+    def test_contract_payer(self):
+        # a contract payer stays independent (its link is not read) and is counted on its own;
+        # a contract on the seller side is not a contract payer
+        extra = [pay("h1:0:0", CONTRACT, SELLER, 80_000), pay("h2:0:0", CONTRACT, SELLER, 80_000),
+                 pay("h3:0:0", PAYER, "CSELLER")]
+        s = links.summarize(self.rows() + extra, LISTED | {"CSELLER"}, dict(REAL, **{CONTRACT: None}))
+        self.assertEqual((s["x402"], s["independent"], s["contract_payer_payments"]), (10, 6, 2))
+        self.assertEqual(s["independent_units"], "0.0240000")
+        self.assertEqual(links.summarize(self.rows() + extra + extra, LISTED | {"CSELLER"},
+                                         dict(REAL, **{CONTRACT: None}))["contract_payer_payments"], 2)
 
     def test_pairs_busiest_first(self):
         s = links.summarize(self.rows(), LISTED, REAL)
@@ -117,6 +145,41 @@ class Main(unittest.TestCase):
             self.assertEqual((s["x402"], s["independent"], s["linked"]["seller_created_payer"]), (2, 1, 1))
             with open(os.path.join(d, "creators.json")) as f:
                 self.assertEqual(json.load(f), REAL)
+
+    def run_cli(self, rows, creators):
+        td = tempfile.mkdtemp()
+        d = os.path.join(td, "stellar-pubnet")
+        os.makedirs(d)
+        with open(os.path.join(d, "payments.jsonl"), "w") as f:
+            for p in rows:
+                f.write(json.dumps(dict(vars(p), at="2026-12-21T00:00:00Z")) + "\n")
+        with open(os.path.join(d, "creators.json"), "w") as f:
+            json.dump(creators, f)
+        listed = os.path.join(td, "listed.txt")
+        with open(listed, "w") as f:
+            f.write(SELLER + "\n")
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = links.main(["--network", NET, "--data", td, "--listed", listed, "--out", os.path.join(td, "o.json")])
+        with open(os.path.join(d, "creators.json")) as f:
+            cache = json.load(f)
+        return rc, out.getvalue(), err.getvalue(), cache, td
+
+    def test_cli_contract_payer_no_request(self):
+        # the 21.12.2026 Action failure: a new contract payer made the run exit 3 on Horizon's HTTP 400
+        with mock.patch.object(links.horizon, "get", side_effect=AssertionError("no Horizon call expected")):
+            rc, out, err, cache, td = self.run_cli(self.rows_cli() + [pay("h:0:0", CONTRACT, SELLER, 80_000)], REAL)
+        self.assertEqual((rc, err), (0, ""))
+        self.assertEqual(json.loads(out)["contract_payer_payments"], 1)
+        self.assertEqual(cache, dict(REAL, **{CONTRACT: None}))
+
+    def test_cli_horizon_error(self):
+        with mock.patch.object(links.horizon, "get", side_effect=OSError("HTTP Error 400: Bad Request")):
+            rc, out, err, cache, td = self.run_cli(self.rows_cli() + [pay("n:0:0", "GNEWPAYER", SELLER)], REAL)
+        self.assertEqual((rc, out), (3, ""))
+        self.assertIn("HTTP Error 400", json.loads(err)["error"])
+        self.assertEqual(cache, REAL)  # what was read is kept
+        self.assertFalse(os.path.exists(os.path.join(td, "o.json")))
 
     def rows_cli(self):
         return [pay("a:0:0", PAYER, SELLER), pay("c:0:0", IND, SELLER)]

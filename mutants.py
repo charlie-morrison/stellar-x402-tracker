@@ -191,6 +191,11 @@ MUTANTS = [
     ('links: independent payers from seller', 'links.py', 'out["independent_payers"].add(p.payer)', 'out["independent_payers"].add(p.payee)'),
     ('links: cache ignored', 'links.py', 'if a in cache:', 'if False:'),
     ('links: pairs lightest first', 'links.py', 'key=lambda r: (-r["payments"],', 'key=lambda r: (r["payments"],'),
+    ('links: contract asks Horizon', 'links.py', 'if account.startswith("C"):  # contract', 'if False:  # contract'),
+    ('links: contract payers not counted', 'links.py', 'out["contract_payer_payments"] += 1', 'pass'),
+    ('links: contract count on seller', 'links.py', 'if p.payer.startswith("C"):', 'if p.payee.startswith("C"):'),
+    ('links: error to stdout', 'links.py', '), file=sys.stderr)', '))'),
+    ('links: default get not Horizon', 'links.py', 'get = get or horizon.get', 'get = get or (lambda u: {"_embedded": {"records": []}})'),
 ]
 
 

@@ -217,7 +217,9 @@ async function checks() {
     const linked = Object.values(l.linked).reduce((x, y) => x + y, 0);
     a = `Of ${l.x402} x402 payments in the history, ${linked} (${l.linked_units} USDC) come from payers linked to their `
       + `seller by account creation; ${l.independent} (${l.independent_units} USDC) come from ${l.independent_payers} `
-      + `independent payer(s)`;
+      + `independent payer(s)`
+      + (l.contract_payer_payments
+        ? ` (${l.contract_payer_payments} of these payments come from contract addresses, whose creator Horizon does not show)` : "");
   } catch (e) {
     a = `Linked payers: could not load (${why(e)})`;
   }

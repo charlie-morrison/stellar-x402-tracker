@@ -11,7 +11,10 @@ seller are not linked.
 
 Creators are read once per account (`/accounts/<a>/operations?order=asc&limit=1`) and kept in
 `<data>/<network>/creators.json`; an account whose first operation is not `create_account` (or that Horizon does not
-know) gets null. Exit 0 ok · 3 Horizon unreachable (the cache keeps what was read).
+know) gets null. A contract address (C..., e.g. a smart account) is not a Horizon account (HTTP 400) and has no
+`create_account`, so it gets null without a request; its payments stay in «independent» and are also counted in
+`contract_payer_payments`, because their creation link is not read at all.
+Exit 0 ok · 3 Horizon unreachable (the cache keeps what was read; the error goes to stderr).
 """
 import argparse
 import json
@@ -27,6 +30,8 @@ KINDS = ("seller_created_payer", "payer_created_seller", "same_creator")
 
 
 def creator_of(network, account, get=horizon.get):
+    if account.startswith("C"):  # contract: no create_account, and /accounts/C... is HTTP 400
+        return None
     recs = get(f"{horizon.HORIZON[network]}/accounts/{account}/operations?order=asc&limit=1")["_embedded"]["records"]
     if recs and recs[0].get("type") == "create_account" and recs[0].get("account") == account:
         return recs[0].get("funder")
@@ -48,7 +53,8 @@ def link(payer, seller, creators):
 def summarize(payments, listed, creators):
     """x402 payments split into linked and independent; pairs listed busiest first. Keys counted once."""
     seen, out = set(), {"x402": 0, "x402_units": 0, "independent": 0, "independent_units": 0,
-                        "linked": {k: 0 for k in KINDS}, "linked_units": 0, "independent_payers": set()}
+                        "linked": {k: 0 for k in KINDS}, "linked_units": 0, "independent_payers": set(),
+                        "contract_payer_payments": 0}
     pairs = {}
     for p in payments:
         if p.tx in seen or classify.label(p, listed) != "x402":
@@ -56,6 +62,8 @@ def summarize(payments, listed, creators):
         seen.add(p.tx)
         out["x402"] += 1
         out["x402_units"] += p.amount
+        if p.payer.startswith("C"):
+            out["contract_payer_payments"] += 1
         kind = link(p.payer, p.payee, creators)
         if kind is None:
             out["independent"] += 1
@@ -74,11 +82,15 @@ def summarize(payments, listed, creators):
 
 
 def load_creators(path):
-    return json.load(open(path)) if os.path.exists(path) else {}
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        return json.load(f)
 
 
-def fill_creators(network, accounts, cache, get=horizon.get, pause=0.15):
+def fill_creators(network, accounts, cache, get=None, pause=0.15):
     """Read the creator of every account not in `cache` yet (mutates and returns it)."""
+    get = get or horizon.get
     for a in sorted(accounts):
         if a in cache:
             continue
@@ -103,7 +115,7 @@ def main(argv=None):
     try:
         fill_creators(a.network, {x for p in payments for x in (p.payer, p.payee)}, cache)
     except Exception as e:  # noqa: BLE001
-        print(json.dumps({"error": f"{type(e).__name__}: {e}"[:300]}))
+        print(json.dumps({"error": f"{type(e).__name__}: {e}"[:300]}), file=sys.stderr)
         return 3
     finally:
         with open(cpath, "w") as f:
