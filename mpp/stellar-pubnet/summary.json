@@ -9,12 +9,12 @@
  "ledgers_scanned": [
   [
    65961337,
-   66112631
+   66114935
   ]
  ],
  "network": "stellar:pubnet",
  "payments": 0,
  "recipients": 0,
- "updated": "2026-12-21T12:02:33Z",
+ "updated": "2026-12-21T15:14:33Z",
  "withdraw_unmatched": 0
 }
