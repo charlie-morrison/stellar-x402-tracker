@@ -160,8 +160,9 @@ A contract address (`C…`, such as a smart account) has no `create_account`, an
 the independent ones, because their link is never read, and `contract_payer_payments` counts them separately. The
 first contract payer appeared on 21.12.2026: `CCOEGPMG…LKDC` paid 0.0080000 USDC to `GCKTH26V…BU2L` (tx
 `41e289aa…2888`, fee paid by the known facilitator). That day the daily Action stopped on the 400 until this was
-fixed. Run again on 21.12.2026: 519 x402 payments (2.6870000 USDC). 116 are linked (0.3440000 USDC), the same as on
-20.12. The other 403 (2.3430000 USDC) come from 4 payers, and one of them is that contract.
+fixed. The fixed Action's run on 21.12.2026 at 15:15 UTC counted 520 x402 payments (2.6890000 USDC). 116 are linked
+(0.3440000 USDC), the same as on 20.12. The other 404 (2.3450000 USDC) come from 4 payers, and one of them is that
+contract.
 
 ## MPP sessions (payment channels)
 
@@ -253,9 +254,9 @@ The tests run offline; their fixtures are a real testnet settlement, a real page
 and real channel events saved from Stellar RPC. `mutants.py` breaks the code on purpose, and every broken copy must
 fail a test.
 
-Status on 20.12.2026: all nine test files pass and 176/176 mutants are caught (54 of them in the JavaScript
-ports, 16 in `history.py`, 27 in `mpp.py` and `scval.py`, 14 in `archive.py`, 18 in `feepayers.py`, 13 in
-`links.py`; 163 in one full run, the 13 for `links.py` in a run of their own).
+Status on 21.12.2026: all nine test files pass and 181/181 mutants are caught in one full run (54 of them in the
+JavaScript ports, 16 in `history.py`, 27 in `mpp.py` and `scval.py`, 14 in `archive.py`, 18 in `feepayers.py`, 18
+in `links.py`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
 numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).
 

@@ -219,7 +219,9 @@ async function checks() {
       + `seller by account creation; ${l.independent} (${l.independent_units} USDC) come from ${l.independent_payers} `
       + `independent payer(s)`
       + (l.contract_payer_payments
-        ? ` (${l.contract_payer_payments} of these payments come from contract addresses, whose creator Horizon does not show)` : "");
+        ? ` (${l.contract_payer_payments} of these payments `
+          + (l.contract_payer_payments === 1 ? "comes from a contract address" : "come from contract addresses")
+          + ", whose creator Horizon does not show)" : "");
   } catch (e) {
     a = `Linked payers: could not load (${why(e)})`;
   }
