@@ -1,0 +1,91 @@
+{
+ "network": "stellar:pubnet",
+ "contract_payers": 1,
+ "payments": 1,
+ "by_status": {
+  "no_policy": {
+   "wallets": 1,
+   "payments": 1,
+   "units": "0.0080000"
+  },
+  "threshold": {
+   "wallets": 0,
+   "payments": 0,
+   "units": "0.0000000"
+  },
+  "other": {
+   "wallets": 0,
+   "payments": 0,
+   "units": "0.0000000"
+  },
+  "recipients": {
+   "wallets": 0,
+   "payments": 0,
+   "units": "0.0000000"
+  },
+  "spending_limit": {
+   "wallets": 0,
+   "payments": 0,
+   "units": "0.0000000"
+  },
+  "no_rule": {
+   "wallets": 0,
+   "payments": 0,
+   "units": "0.0000000"
+  },
+  "not_readable": {
+   "wallets": 0,
+   "payments": 0,
+   "units": "0.0000000"
+  }
+ },
+ "payments_by_rule_used": {
+  "no_policy": 1,
+  "threshold": 0,
+  "other": 0,
+  "recipients": 0,
+  "spending_limit": 0,
+  "unknown": 0
+ },
+ "wallets": [
+  {
+   "address": "CCOEGPMGIO77TWTXNBAW47UGHQYLCMBWKJELZFIPN6H7NDCE3GVOLKDC",
+   "status": "no_policy",
+   "ledger": 66129416,
+   "rules": [
+    {
+     "id": 0,
+     "name": "multisig",
+     "covers": [
+      "Default"
+     ],
+     "signers": [
+      "External"
+     ],
+     "policies": [],
+     "valid_until": null
+    }
+   ],
+   "payments": 1,
+   "units": "0.0080000"
+  }
+ ],
+ "recent": {
+  "ledgers": [
+   66008477,
+   66129417
+  ],
+  "accounts": 272,
+  "by_status": {
+   "no_policy": 254,
+   "threshold": 11,
+   "other": 0,
+   "recipients": 0,
+   "spending_limit": 0,
+   "no_rule": 6,
+   "not_readable": 1
+  },
+  "policy_on_some_rule": 15,
+  "limit_on_some_rule": 0
+ }
+}
