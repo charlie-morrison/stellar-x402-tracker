@@ -49,33 +49,33 @@
    "volume_base_units": 120000000
   },
   "CDZTODLVOHVISXAOBAX53EF4VL6342ZMS5UAHLLNNOOWI6DCOQPUUTD6": {
-   "payments": 4,
-   "volume_base_units": 32000000
+   "payments": 15,
+   "volume_base_units": 75500000
   },
   "USDC": {
    "payments": 525,
    "volume": "6.7665400"
   },
   "XLM": {
-   "payments": 167,
-   "volume": "78.0167093"
+   "payments": 173,
+   "volume": "80.9447093"
   }
  },
- "channels_opened": 1377,
- "channels_settled": 733,
+ "channels_opened": 1394,
+ "channels_settled": 750,
  "first_open": "2026-12-13T06:04:32Z",
- "funders": 264,
+ "funders": 269,
  "gaps": 0,
- "last_payment": "2026-12-22T11:21:02Z",
+ "last_payment": "2026-12-22T11:48:57Z",
  "ledgers_scanned": [
   [
    6214882,
-   6382961
+   6383316
   ]
  ],
  "network": "stellar:testnet",
- "payments": 741,
- "recipients": 155,
- "updated": "2026-12-22T11:21:10Z",
+ "payments": 758,
+ "recipients": 157,
+ "updated": "2026-12-22T11:50:48Z",
  "withdraw_unmatched": 46
 }
