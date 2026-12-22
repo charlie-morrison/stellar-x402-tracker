@@ -78,7 +78,8 @@ One live run on mainnet (16.12.2026 12:46 UTC, the fee account's last 60 transac
 
 The Bazaar crawl the same day read 53,088 rows for a reported total of 52,545 and found 10 `stellar:pubnet` payees,
 none on testnet. The list grew while it was being read, and offset paging can then repeat or skip rows; payees are
-deduplicated, so a repeat is harmless, but a seller listed during the crawl can be missed until the next run.
+deduplicated, so a repeat is harmless, but a seller listed during the crawl can be missed until the next run. A second
+crawl on 22.12.2026 found the same 10 payees.
 
 ## History of the listed sellers
 
@@ -164,6 +165,39 @@ fixed. The fixed Action's run on 21.12.2026 at 15:15 UTC counted 520 x402 paymen
 (0.3440000 USDC), the same as on 20.12. The other 404 (2.3450000 USDC) come from 4 payers, and one of them is that
 contract.
 
+## Smart-account payers: is there a limit on the wallet?
+
+An agent can hold a smart account instead of a plain key. OpenZeppelin's smart accounts on Stellar keep signing rules,
+and a rule can carry policies: a spending limit, a list of allowed recipients, or just a number of signatures.
+`wallets.py` checks whether the contract addresses that pay x402 sellers have such a limit. It calls the account's own
+read-only getters through RPC `simulateTransaction`, so nothing is signed or sent.
+
+```sh
+python3 wallets.py --network stellar:pubnet --data data --listed listed/listed-stellar-pubnet.txt --recent
+python3 wallets.py --network stellar:pubnet --address CCOEGPMGIO77TWTXNBAW47UGHQYLCMBWKJELZFIPN6H7NDCE3GVOLKDC
+```
+
+Two details decide whether the answer is true:
+
+- A policy is not always a limit. Each policy contract is asked which OpenZeppelin getter it answers
+  (`get_spending_limit_data`, `get_recipients`, `get_threshold`), and a signature count is reported as `threshold`,
+  not as a limit.
+- One wallet can have an owner rule without a limit and an agent rule with one. The id of the rule that signed a
+  payment is in the transaction itself (`context_rule_ids`), so each payment is counted by the rule that signed it.
+  The wallet as a whole gets the status of its weakest rule that can pay USDC.
+
+Measured 22.12.2026, mainnet:
+
+- **One x402 payment has come from a contract wallet** (`CCOEGPMG…LKDC`, 21.12, 0.0080000 USDC). It is an
+  OpenZeppelin smart account with one rule, one external signer and no policy, so nothing on chain caps what it can
+  spend.
+- **272 smart accounts added a signing rule** in the 7 days before (ledgers 66,008,357 to 66,129,297). None of them has
+  a spending limit or a recipient list. 259 never had a policy that week; of the 13 that did, 11 now have a signature
+  threshold and 2 have no policy left.
+
+The 7-day count sees only accounts that added a rule in the RPC's window, and only contracts that emit OpenZeppelin's
+events. Rules are read as they are on the day of the run, not as they were when a payment was made.
+
 ## MPP sessions (payment channels)
 
 MPP on Stellar has two modes. A **charge** is one ordinary token transfer that the seller's own server submits, with
@@ -230,6 +264,7 @@ First archive run, 19.12.2026 about 17:54 UTC: mainnet 0 channels and 0 payments
   the fee, and groups them by fee payer (see above). It changes none of the x402 numbers.
 - `links.py` reads each payer's and seller's creator (the funder in its first `create_account` operation) and splits
   the x402 history into linked and independent payments (see above). It changes none of the x402 numbers either.
+- `wallets.py` reads the signing rules of contract payers (see above) and changes none of the x402 numbers.
 - `mpp.py` reads MPP payment channels from Stellar RPC contract events; `scval.py` decodes the event XDR.
   `docs/mpp.mjs` is their browser port (integers that can pass 2^53 are BigInt), checked against them by
   `test_parity.py` on the saved events, hand-built XDR and a fake RPC that pages.
@@ -245,9 +280,9 @@ First archive run, 19.12.2026 about 17:54 UTC: mainnet 0 channels and 0 payments
 ```sh
 python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
 python3 test_history.py && python3 test_feepayers.py && python3 test_links.py
-python3 test_mpp.py && python3 test_archive.py
+python3 test_mpp.py && python3 test_archive.py && python3 test_wallets.py
 python3 test_parity.py   # needs Node 18+
-python3 mutants.py
+python3 mutants.py --jobs 4
 ```
 
 The tests run offline; their fixtures are a real testnet settlement, a real page of a mainnet seller's operations,
@@ -271,7 +306,8 @@ numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.06
   largest of them (645) turned out to be the seller's own setup.
 - A payer linked to its seller by account creation is still counted as x402 in the history and on the page;
   `links.py` gives the independent count next to it (395 of 511 on 20.12.2026).
-- No smart-account (policy) payers have shown up so far, on mainnet or testnet, so there is no column for them yet.
+- One smart account has paid a listed seller so far. `wallets.py` recognises OpenZeppelin-style accounts; any other
+  contract payer is reported as `not_readable`, never guessed.
 - MPP charge payments are not counted (no on-chain marker). In the live table, MPP sessions are counted only for channels
   opened inside the RPC's 7-day window (a payout from an older channel is `withdraw_unmatched`, not counted); the
   archive matches them, but it only reaches back to the first run on 19.12.2026 (ledgers from 13.12 on).

@@ -37,6 +37,7 @@ KNOWN = {"USDC", "XLM"}  # both 7 decimals; other tokens are shown in base units
 OPEN_KEYS = {"amount", "commitment_key", "from", "refund_waiting_period", "to", "token"}
 WITHDRAW_KEYS = {"amount", "to"}
 LEDGERS_PER_REQUEST = 10_000
+START_MARGIN = 20  # the oldest ledger moves on (one every ~5 s) before the next request, or on another RPC node
 
 
 def _addr(v, prefixes="GC"):
@@ -124,12 +125,12 @@ def rpc_call(url, method, params=None, tries=3):
     return None
 
 
-def scan(url, topic, call=rpc_call, pause=0.3):
-    """Every contract event with this single symbol topic in the RPC's retention window.
-    Returns (events, first_ledger, last_ledger)."""
+def scan(url, topic, call=rpc_call, pause=0.3, more_topics=False):
+    """Every contract event with this single symbol topic in the RPC's retention window (`more_topics`: as the
+    first of several topics). Returns (events, first_ledger, last_ledger)."""
     h = call(url, "getHealth")
-    start = h["oldestLedger"] + 1
-    flt = {"type": "contract", "topics": [[scval.symbol_b64(topic)]]}
+    start = h["oldestLedger"] + START_MARGIN
+    flt = {"type": "contract", "topics": [[scval.symbol_b64(topic)] + (["**"] if more_topics else [])]}
     params = {"startLedger": start, "filters": [flt], "pagination": {"limit": 1000}}
     events, last = [], start
     for _ in range(200):

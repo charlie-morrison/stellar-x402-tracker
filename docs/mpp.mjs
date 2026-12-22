@@ -194,10 +194,12 @@ export function summarize(chans, rows, network) {
   };
 }
 
+const START_MARGIN = 20; // the oldest ledger moves on (one every ~5 s) before the next request, or on another RPC node
+
 // every contract event with this single symbol topic in the RPC's retention window (10,000 ledgers a request)
 export async function scan(url, topic, call, onPage = () => {}) {
   const h = await call(url, "getHealth");
-  const start = h.oldestLedger + 1;
+  const start = h.oldestLedger + START_MARGIN;
   const flt = { type: "contract", topics: [[symbolB64(topic)]] };
   let params = { startLedger: start, filters: [flt], pagination: { limit: 1000 } };
   const events = [];

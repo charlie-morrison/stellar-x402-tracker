@@ -17,7 +17,7 @@ const RAW = "https://raw.githubusercontent.com/charlie-morrison/stellar-x402-tra
 const DAILY = [`${RAW}/data/history/stellar-pubnet/daily.json`, `${RAW}/main/data/stellar-pubnet/daily.json`];
 const ARCHIVE = { "stellar:pubnet": `${RAW}/data/mpp/stellar-pubnet/summary.json`,
   "stellar:testnet": `${RAW}/data/mpp/stellar-testnet/summary.json` };
-const CHECKS = { links: `${RAW}/data/checks/stellar-pubnet-links.json`, fees: `${RAW}/data/checks/stellar-pubnet-feepayers.json` };
+const CHECKS = { wallets: `${RAW}/data/checks/stellar-pubnet-wallets.json`, links: `${RAW}/data/checks/stellar-pubnet-links.json`, fees: `${RAW}/data/checks/stellar-pubnet-feepayers.json` };
 const TIMEOUT_MS = 20000;
 const $ = (id) => document.getElementById(id);
 
@@ -237,9 +237,27 @@ async function checks() {
   $("checks").textContent = `${a}. ${b}.`;
 }
 
+async function wallets() {
+  try {
+    const w = await getJSON(CHECKS.wallets);
+    const u = w.payments_by_rule_used;
+    let t = `x402 payments from contract wallets: ${w.payments}, from ${w.contract_payers} wallet(s). Signed under a rule with `
+      + `a spending limit: ${u.spending_limit}; with a list of allowed recipients: ${u.recipients}; without any policy: ${u.no_policy}.`;
+    const r = w.recent;
+    if (r) {
+      t += ` Across Stellar mainnet, ${r.accounts} smart accounts added a signing rule in the 7 days before the last daily run. `
+        + `${r.limit_on_some_rule} of them have a spending limit on any rule, and ${r.accounts - r.policy_on_some_rule} have no policy at all.`;
+    }
+    $("wallets").textContent = t;
+  } catch (e) {
+    $("wallets").textContent = `Could not load (${e.name === "AbortError" ? "timed out" : e.message}).`;
+  }
+}
+
 export async function main() {
   history();
   checks();
+  wallets();
   archive();
   mppNet("stellar:pubnet");
   mppNet("stellar:testnet");

@@ -180,14 +180,19 @@ def fake_rpc(pages, latest=50_000):
 call, calls = fake_rpc([([{"id": "a"}], 10_100), ([], 20_100), ([{"id": "b"}], 49_999)])
 evs, first, last = mpp.scan("x", "open", call=call, pause=0)
 check("scan pages until the latest ledger", [e["id"] for e in evs] == ["a", "b"] and last == 49_999)
-check("scan starts after the oldest ledger, filters the topic",
-      calls[1][1]["startLedger"] == 101 and calls[1][1]["filters"][0]["topics"] == [["AAAADwAAAARvcGVu"]])
+check("scan starts 20 ledgers after the oldest, filters the topic",
+      calls[1][1]["startLedger"] == 120 and calls[1][1]["filters"][0]["topics"] == [["AAAADwAAAARvcGVu"]])
 check("later pages use the cursor", calls[2][1]["pagination"]["cursor"] == f"{10_100 << 32}-4294967295"
       and "startLedger" not in calls[2][1])
 full = [{"id": str(i)} for i in range(1000)]
 call, calls = fake_rpc([(full, 49_999), ([{"id": "z"}], 49_999)])
 evs, _, _ = mpp.scan("x", "open", call=call, pause=0)
 check("a full page at the end asks again", len(evs) == 1001)
+
+call, calls = fake_rpc([([], 49_999)])
+mpp.scan("x", "open", call=call, pause=0, more_topics=True)
+check("more topics after the first one",
+      calls[1][1]["filters"][0]["topics"] == [["AAAADwAAAARvcGVu", "**"]])
 
 print(f"{len(fails)} failed" if fails else "all passed")
 sys.exit(1 if fails else 0)

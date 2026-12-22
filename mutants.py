@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / archive.py / feepayers.py / links.py / docs/tracker.mjs one way at a time on a
+"""Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / archive.py / feepayers.py / links.py /
+wallets.py / docs/tracker.mjs / docs/mpp.mjs one way at a time on a
 temp copy; that module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
 Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails.
-`python3 mutants.py archive` runs only the mutants whose name contains "archive" (the control still runs every test)."""
+`python3 mutants.py archive` runs only the mutants whose name contains "archive" (the control still runs every test);
+`--jobs 4` runs four at a time, each in its own copy."""
+import argparse
+import concurrent.futures
+import queue
 import shutil
 import subprocess
 import sys
@@ -115,7 +120,7 @@ MUTANTS = [
     ('mpp: scan stops after one page', 'mpp.py', 'if last >= r["latestLedger"] - 1 and len(r["events"]) < 1000:', 'if True:'),
     ('mpp: full last page not re-asked', 'mpp.py', ' and len(r["events"]) < 1000:', ':'),
     ('mpp: cursor not used', 'mpp.py', '        params = {"filters": [flt], "pagination": {"limit": 1000, "cursor": cursor}}', '        pass'),
-    ('mpp: starts at the latest ledger', 'mpp.py', 'start = h["oldestLedger"] + 1', 'start = h["latestLedger"] - 1'),
+    ('mpp: starts at the latest ledger', 'mpp.py', 'start = h["oldestLedger"] + START_MARGIN', 'start = h["latestLedger"] - 1'),
     ('mpp: token may be an account', 'mpp.py', 'not _addr(v["token"], "C")', 'not _addr(v["token"])'),
     ('mpp: negative deposit allowed', 'mpp.py', 'or not isinstance(v["amount"], int) or v["amount"] < 0):', 'or not isinstance(v["amount"], int)):'),
     ('mpp: zero withdraw counted', 'mpp.py', 'v["amount"] <= 0:', 'v["amount"] < 0:'),
@@ -144,7 +149,7 @@ MUTANTS = [
     ('js-mpp: scan stops after one page', 'docs/mpp.mjs', 'if (last >= r.latestLedger - 1 && r.events.length < 1000) return', 'if (true) return'),
     ('js-mpp: full last page not re-asked', 'docs/mpp.mjs', ' && r.events.length < 1000) return', ') return'),
     ('js-mpp: cursor not used', 'docs/mpp.mjs', 'params = { filters: [flt], pagination: { limit: 1000, cursor } };', ';'),
-    ('js-mpp: starts at the latest ledger', 'docs/mpp.mjs', 'const start = h.oldestLedger + 1;', 'const start = h.latestLedger - 1;'),
+    ('js-mpp: starts at the latest ledger', 'docs/mpp.mjs', 'const start = h.oldestLedger + START_MARGIN;', 'const start = h.latestLedger - 1;'),
     ("archive: conflict ignored", "archive.py", "elif old != rec:\n            conflicts += 1", "elif False:\n            conflicts += 1"),
     ("archive: conflict still writes", "archive.py", "if c1 or c2:", "if False:"),
     ("archive: new event dropped", "archive.py", "store[rec[\"id\"]] = rec\n", "pass\n"),
@@ -196,13 +201,55 @@ MUTANTS = [
     ('links: contract count on seller', 'links.py', 'if p.payer.startswith("C"):', 'if p.payee.startswith("C"):'),
     ('links: error to stdout', 'links.py', '), file=sys.stderr)', '))'),
     ('links: default get not Horizon', 'links.py', 'get = get or horizon.get', 'get = get or (lambda u: {"_embedded": {"records": []}})'),
+    ("mpp: no start margin", "mpp.py", "START_MARGIN = 20 ", "START_MARGIN = 1 "),
+    ("mpp: more topics ignored", "mpp.py", '(["**"] if more_topics else [])', "[]"),
+    ("js-mpp: no start margin", "docs/mpp.mjs", "const START_MARGIN = 20;", "const START_MARGIN = 1;"),
+    ("wallets: string argument as u32", "wallets.py", 'struct.pack(">II", 18, 1) + contract_raw(a)', 'struct.pack(">I", 3) + contract_raw(a)[:4]'),
+    ("wallets: name not padded", "wallets.py", 'name + b"\\0" * (-len(name) % 4)', "name"),
+    ("wallets: accounts accepted", "wallets.py", "if version != scval.V_CONTRACT:", "if False:"),
+    ("wallets: sim error ignored", "wallets.py", 'if "error" in res:', 'if "err" in res:'),
+    ("wallets: no spending-limit getter", "wallets.py", '("get_spending_limit_data", "spending_limit"), ', ""),
+    ("wallets: no recipients getter", "wallets.py", '("get_recipients", "recipients"), ', ""),
+    ("wallets: no threshold getter", "wallets.py", ', ("get_threshold", "threshold"))', ")"),
+    ("wallets: unknown policy is a threshold", "wallets.py", 'return "other"\n', 'return "threshold"\n'),
+    ("wallets: getter without the wallet", "wallets.py", "getter, (rule_id, wallet)", "getter, (rule_id, policy)"),
+    ("wallets: gap ends the read", "wallets.py", "                    continue\n                raise", "                    break\n                raise"),
+    ("wallets: any sim error is a gap", "wallets.py", "if NOT_FOUND in str(e):", "if True:"),
+    ("wallets: missing rules unsaid", "wallets.py", "None if len(rules) == count else f", "None if True else f"),
+    ("wallets: reads past the count", "wallets.py", "if len(rules) == count:\n                break", "if False:\n                break"),
+    ("wallets: weakest policy of a rule", "wallets.py", "return max((p[\"kind\"]", "return min((p[\"kind\"]"),
+    ("wallets: strongest rule decides", "wallets.py", "return min((rule_kind(r)", "return max((rule_kind(r)"),
+    ("wallets: unread wallet gets a status", "wallets.py", 'if why:\n        return "not_readable"', 'if False:\n        return "not_readable"'),
+    ("wallets: rules for other contracts count", "wallets.py", 'or r["covers"] == ["CallContract", USDC[network]])', 'or r["covers"][0] == "CallContract")'),
+    ("wallets: USDC rules skipped", "wallets.py", ' or r["covers"] == ["CallContract", USDC[network]])', ")"),
+    ("wallets: expired rules count", "wallets.py", 'and (r["valid_until"] is None or r["valid_until"] >= ledger)', ""),
+    ("wallets: last ledger is expired", "wallets.py", 'r["valid_until"] >= ledger', 'r["valid_until"] > ledger'),
+    ("wallets: no rule is no policy", "wallets.py", 'return "no_rule"', 'return "no_policy"'),
+    ("wallets: why dropped", "wallets.py", 'w["why"] = why', "pass"),
+    ("wallets: account payers counted", "wallets.py", ' or not p.payer.startswith("C"):', ":"),
+    ("wallets: non-x402 counted", "wallets.py", 'or classify.label(p, listed) != "x402"', "or False"),
+    ("wallets: duplicates counted", "wallets.py", "if p.tx in seen or", "if False or"),
+    ("wallets: first of two rule lists", "wallets.py", "if raw.count(key) != 1:", "if raw.count(key) < 1:"),
+    ("wallets: any value as rule ids", "wallets.py", "return ids if isinstance(ids, list) and all(type(i) is int for i in ids) else None", "return ids"),
+    ("wallets: bool as rule id", "wallets.py", "type(i) is int", "isinstance(i, int)"),
+    ("wallets: one of several rules", "wallets.py", 'if ids == [r["id"]]]', 'if r["id"] in (ids or [])]'),
+    ("wallets: units not summed", "wallets.py", "sum(p.amount for p in pays)", "pays[0].amount"),
+    ("wallets: envelope by row key", "wallets.py", 'envelope(p.tx.split(":")[0])', "envelope(p.tx)"),
+    ("wallets: old event shape skipped", "wallets.py", ', {"policies", "signers"})', ",)"),
+    ("wallets: new event shape skipped", "wallets.py", '({"policy_ids", "signer_ids"}, ', "("),
+    ("wallets: any event shape", "wallets.py", "and any(k <= set(v) for k in RULE_KEYS):", "and True:"),
+    ("wallets: policy on every rule", "wallets.py", 'some_policy += any(', 'some_policy += all('),
+    ("wallets: limit on every rule", "wallets.py", 'some_limit += any(', 'some_limit += all('),
+    ("wallets: error to stdout", "wallets.py", "), file=sys.stderr)", "))"),
+    ("wallets: recent always", "wallets.py", "if a.recent:", "if True:"),
 ]
 
 
 TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "bazaar.py": "test_bazaar.py",
          "docs/tracker.mjs": "test_parity.py", "history.py": "test_history.py",
          "scval.py": "test_mpp.py", "mpp.py": "test_mpp.py", "docs/mpp.mjs": "test_parity.py",
-         "archive.py": "test_archive.py", "feepayers.py": "test_feepayers.py", "links.py": "test_links.py"}
+         "archive.py": "test_archive.py", "feepayers.py": "test_feepayers.py", "links.py": "test_links.py",
+         "wallets.py": "test_wallets.py"}
 
 
 def run(root, src):
@@ -210,38 +257,70 @@ def run(root, src):
                           timeout=120).returncode == 0
 
 
+FILES = ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
+         "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py", "scval.py", "mpp.py", "test_mpp.py",
+         "archive.py", "test_archive.py", "feepayers.py", "test_feepayers.py", "links.py", "test_links.py",
+         "wallets.py", "test_wallets.py")
+
+
+def copy_to(root):
+    root.mkdir()
+    for f in FILES:
+        shutil.copy(HERE / f, root / f)
+    (root / "docs").mkdir()
+    for f in ("tracker.mjs", "mpp.mjs"):
+        shutil.copy(HERE / "docs" / f, root / "docs" / f)
+    for d in ("fixtures", "listed", "data"):
+        shutil.copytree(HERE / d, root / d)
+    return root
+
+
 def main():
-    bad = 0
-    only = sys.argv[1] if len(sys.argv) > 1 else ""
-    chosen = [m for m in MUTANTS if only in m[0]]
+    ap = argparse.ArgumentParser()
+    ap.add_argument("only", nargs="?", default="")
+    ap.add_argument("--jobs", type=int, default=1)
+    a = ap.parse_args()
+    chosen = [m for m in MUTANTS if a.only in m[0]]
+    for name, src, old, _ in MUTANTS:
+        if (HERE / src).read_text().count(old) != 1:
+            print("NOT APPLIED", name)
+            return 2
     with tempfile.TemporaryDirectory(prefix=".mut-", dir=HERE) as td:
-        root = Path(td)
-        for f in ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
-                  "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py", "scval.py", "mpp.py", "test_mpp.py",
-                  "archive.py", "test_archive.py", "feepayers.py", "test_feepayers.py", "links.py", "test_links.py"):
-            shutil.copy(HERE / f, root / f)
-        (root / "docs").mkdir()
-        shutil.copy(HERE / "docs" / "tracker.mjs", root / "docs" / "tracker.mjs")
-        shutil.copy(HERE / "docs" / "mpp.mjs", root / "docs" / "mpp.mjs")
-        shutil.copytree(HERE / "fixtures", root / "fixtures")
-        shutil.copytree(HERE / "listed", root / "listed")
-        shutil.copytree(HERE / "data", root / "data")
-        for src in TESTS:
-            if not run(root, src):
-                print("CONTROL RED (unmutated copy fails!)", src)
-                return 4
-        print("CONTROL GREEN")
-        for name, src, old, new in chosen:
-            orig = (root / src).read_text()
-            if orig.count(old) != 1:
-                print("NOT APPLIED", name)
-                return 2
-            (root / src).write_text(orig.replace(old, new))
-            red = not run(root, src)
-            print(("RED " if red else "SURVIVED ") + name)
-            bad += 0 if red else 1
-            (root / src).write_text(orig)
-    print(f"{len(chosen) - bad}/{len(chosen)} mutants red" + (f" (only '{only}')" if only else ""))
+        roots = queue.Queue()
+        for i in range(a.jobs):  # one copy of the repo per worker, so a mutant never meets another one
+            roots.put(copy_to(Path(td) / str(i)))
+
+        def green(src):
+            root = roots.get()
+            try:
+                return run(root, src)
+            finally:
+                roots.put(root)
+
+        def red(mutant):
+            name, src, old, new = mutant
+            root = roots.get()
+            try:
+                orig = (root / src).read_text()
+                (root / src).write_text(orig.replace(old, new))
+                try:
+                    return not run(root, src)
+                finally:
+                    (root / src).write_text(orig)
+            finally:
+                roots.put(root)
+
+        with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
+            for src, ok in zip(TESTS, pool.map(green, TESTS)):
+                if not ok:
+                    print("CONTROL RED (unmutated copy fails!)", src)
+                    return 4
+            print("CONTROL GREEN", flush=True)
+            bad = 0
+            for mutant, is_red in zip(chosen, pool.map(red, chosen)):
+                print(("RED " if is_red else "SURVIVED ") + mutant[0], flush=True)
+                bad += not is_red
+    print(f"{len(chosen) - bad}/{len(chosen)} mutants red" + (f" (only '{a.only}')" if a.only else ""))
     return 1 if bad else 0
 
 

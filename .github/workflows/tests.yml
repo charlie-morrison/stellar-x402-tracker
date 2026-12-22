@@ -1,0 +1,30 @@
+# On every push: all offline tests, and the mutation check (every broken copy of the code must fail a test).
+# Reads the repo only.
+name: tests
+
+on:
+  push:
+    branches-ignore: [data]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          for t in test_*.py; do echo "== $t"; python3 "$t"; done
+  mutants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 mutants.py --jobs 4
