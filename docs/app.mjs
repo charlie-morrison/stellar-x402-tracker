@@ -245,8 +245,10 @@ async function wallets() {
       + `a spending limit: ${u.spending_limit}; with a list of allowed recipients: ${u.recipients}; without any policy: ${u.no_policy}.`;
     const r = w.recent;
     if (r) {
+      const unread = r.by_status.not_readable;
       t += ` Across Stellar mainnet, ${r.accounts} smart accounts added a signing rule in the 7 days before the last daily run. `
-        + `${r.limit_on_some_rule} of them have a spending limit on any rule, and ${r.accounts - r.policy_on_some_rule} have no policy at all.`;
+        + `${r.limit_on_some_rule} of them have a spending limit on any rule, and ${r.accounts - r.policy_on_some_rule - unread} have no policy at all`
+        + (unread ? ` (${unread} could not be read).` : ".");
     }
     $("wallets").textContent = t;
   } catch (e) {

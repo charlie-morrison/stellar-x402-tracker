@@ -191,6 +191,9 @@ Measured 22.12.2026, mainnet:
 - **One x402 payment has come from a contract wallet** (`CCOEGPMG…LKDC`, 21.12, 0.0080000 USDC). It is an
   OpenZeppelin smart account with one rule, one external signer and no policy, so nothing on chain caps what it can
   spend.
+- Two more contract wallets, and this one again, paid an address outside the Bazaar list through the same facilitator
+  on 21.12 (6 transfers, `relay`). One is the same kind of account, also without a policy; the other has no such
+  getters.
 - **272 smart accounts added a signing rule** in the 7 days before (ledgers 66,008,425 to 66,129,366). All rules of each
   one were read, also the older ones: **no rule of any of them has a spending limit**. 15 have some policy on some rule.
   By their weakest rule that can pay USDC, 254 have no policy, 11 ask for a number of signatures, 6 have no rule that
@@ -250,6 +253,10 @@ python3 archive.py --network stellar:testnet --dir store/mpp   # store/mpp/stell
 First archive run, 19.12.2026 about 17:54 UTC: mainnet 0 channels and 0 payments (ledgers 65,961,337 to
 66,082,295); testnet 211 channels from 88 payers to 61 recipients, 153 payments, 93 of them in test USDC
 (4.5954700), no gaps. The live page shows these totals under the MPP table.
+
+By 22.12.2026 the testnet archive held 1,377 channels and 741 payments, but that jump is probably not demand: 1,033 of the
+channels were opened on 21.12, and one recipient (`GA2VPYZW…NYALK`) was named in 897 of the 1,377. Mainnet was still
+at 0.
 
 ## How it works
 
