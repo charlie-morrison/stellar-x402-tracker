@@ -225,7 +225,7 @@ class Recent(unittest.TestCase):
             return ev + [ev[0], other, broken], 5, 9
         found = {four[0]: ("no_policy", [rule(), rule(1, kinds=["spending_limit"])]),
                  four[1]: ("threshold", [rule(kinds=["threshold"])]), four[2]: ("no_policy", [rule()]),
-                 four[3]: ("not_readable", [])}
+                 four[3]: ("not_readable", [rule()])}
 
         def inspect(network, addr, rpc=None):
             return dict(zip(("status", "rules"), found[addr]))

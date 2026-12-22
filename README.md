@@ -191,9 +191,10 @@ Measured 22.12.2026, mainnet:
 - **One x402 payment has come from a contract wallet** (`CCOEGPMG…LKDC`, 21.12, 0.0080000 USDC). It is an
   OpenZeppelin smart account with one rule, one external signer and no policy, so nothing on chain caps what it can
   spend.
-- **272 smart accounts added a signing rule** in the 7 days before (ledgers 66,008,357 to 66,129,297). None of them has
-  a spending limit or a recipient list. 259 never had a policy that week; of the 13 that did, 11 now have a signature
-  threshold and 2 have no policy left.
+- **272 smart accounts added a signing rule** in the 7 days before (ledgers 66,008,425 to 66,129,366). All rules of each
+  one were read, also the older ones: **no rule of any of them has a spending limit**. 15 have some policy on some rule.
+  By their weakest rule that can pay USDC, 254 have no policy, 11 ask for a number of signatures, 6 have no rule that
+  covers USDC, and 1 could not be read.
 
 The 7-day count sees only accounts that added a rule in the RPC's window, and only contracts that emit OpenZeppelin's
 events. Rules are read as they are on the day of the run, not as they were when a payment was made.
@@ -289,9 +290,8 @@ The tests run offline; their fixtures are a real testnet settlement, a real page
 and real channel events saved from Stellar RPC. `mutants.py` breaks the code on purpose, and every broken copy must
 fail a test.
 
-Status on 21.12.2026: all nine test files pass and 181/181 mutants are caught in one full run (54 of them in the
-JavaScript ports, 16 in `history.py`, 27 in `mpp.py` and `scval.py`, 14 in `archive.py`, 18 in `feepayers.py`, 18
-in `links.py`).
+Status on 22.12.2026: all ten test files pass and 222/222 mutants are caught. Both run on GitHub on every push
+(`.github/workflows/tests.yml`), where the full mutation check takes about half a minute.
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
 numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).
 
