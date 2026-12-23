@@ -21,6 +21,10 @@
   .wrap { overflow-x: auto; }
   footer { color: #6a7388; font-size: 13px; margin-top: 24px; }
   code { font-size: 13px; }
+  #check-form { display: flex; gap: 8px; flex-wrap: wrap; } #check-form input { flex: 1 1 320px; font: 13px/1.5 ui-monospace, monospace; padding: 6px 8px; border: 1px solid #b9c1d3; border-radius: 4px; }
+  #check-form button { font: inherit; padding: 6px 16px; border: 1px solid #27418f; border-radius: 4px; background: #27418f; color: #fff; cursor: pointer; } #check-form button:disabled { opacity: .55; cursor: default; }
+  #check-table td { white-space: nowrap; }
+  #check-status.error { color: #b42318; } tr.linked td:last-child { color: #9a5b00; } tr.not_linked td:last-child { color: #0a7a3c; }
   #mpp th { white-space: nowrap; } #mpp td { white-space: pre-line; } #mpp td.num { white-space: nowrap; }
 </style>
 </head>
@@ -28,10 +32,29 @@
 <h1>Stellar x402 tracker</h1>
 <p class="lead">x402 payments on Stellar mainnet, read live from Horizon in your browser. Self-transfers and dust are counted
 apart, so they do not inflate the totals. The history further down covers every payment to a listed seller since July 2026.</p>
+<h2>Check a seller</h2>
+<p>Paste a seller's <code>payTo</code> address to see who really pays it: how many x402 payments a known facilitator settled,
+from how many payers, and whether those payers were created by the seller itself. Any mainnet account works, listed or not.</p>
+<form id="check-form">
+<input id="check-address" list="check-listed" placeholder="G…" aria-label="Seller address" autocomplete="off" spellcheck="false" maxlength="56" required>
+<datalist id="check-listed"></datalist>
+<button id="check-button" type="submit">Check</button>
+</form>
+<p id="check-status">Try one from the list, or an address of your own.</p>
+<div id="check-result" hidden>
+<p id="check-summary"></p>
+<div class="wrap">
+<table id="check-table">
+<thead><tr><th>payer</th><th>payments</th><th>USDC</th><th>first</th><th>last</th><th>independent of the seller?</th></tr></thead>
+<tbody id="check-payers"></tbody>
+</table>
+</div>
+</div>
+<h2>Latest payments</h2>
 <p id="status">Loading…</p>
 <p>Window: <span id="window">–</span></p>
 <table id="numbers-table"><tbody id="numbers"></tbody></table>
-<h2>Transfers</h2>
+<h3>Transfers</h3>
 <div class="wrap">
 <table>
 <thead><tr><th>time (UTC)</th><th>label</th><th>payer</th><th>payee</th><th>USDC</th><th>tx</th></tr></thead>

@@ -3,6 +3,7 @@
 // channels from public Stellar RPC with mpp.mjs (the tested port of mpp.py). No server, no key, no analytics.
 import { summarize, paymentsFromOps, parseListed, fmtAmount, label, months } from "./tracker.mjs";
 import * as mpp from "./mpp.mjs";
+import * as seller from "./seller.mjs";
 
 const NET = {
   "stellar:pubnet": {
@@ -21,9 +22,9 @@ const CHECKS = { wallets: `${RAW}/data/checks/stellar-pubnet-wallets.json`, link
 const TIMEOUT_MS = 20000;
 const $ = (id) => document.getElementById(id);
 
-async function getJSON(url) {
+async function getJSON(url, ms = TIMEOUT_MS) {
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const t = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch(url, { signal: ctl.signal, headers: { Accept: "application/json" } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -256,7 +257,81 @@ async function wallets() {
   }
 }
 
+const LINK_TEXT = { seller_created_payer: "no: the seller created this account",
+  payer_created_seller: "no: this account created the seller", same_creator: "no: one account created both" };
+const STATE_TEXT = { not_linked: "no link found", not_known: "not known (creator not readable)" };
+
+// the seller check in words; every number comes from seller.report
+export function sellerText(r) {
+  const n = (c, one, many = `${one}s`) => `${c} ${c === 1 ? one : many}`;
+  const span = r.complete ? "Read back to the account's first operation" : `Read the latest ${n(r.pages, "page")} of operations only`;
+  let t = r.settled
+    ? `${n(r.settled, "x402 payment")} settled by the known facilitator, ${r.settled_usdc} USDC, ${r.first.slice(0, 10)} to ${r.last.slice(0, 10)}, `
+      + `from ${n(r.payers.length, "payer")}. ${r.linked.payments} (${r.linked.usdc} USDC) came from payers linked to the seller, `
+      + `${r.not_linked.payments} (${r.not_linked.usdc} USDC) from ${n(r.not_linked.payers, "payer")} with no link found`
+      + (r.not_known.payments ? `, ${r.not_known.payments} from ${n(r.not_known.payers, "payer")} that could not be checked` : "") + "."
+    : "No x402 payment settled by the known facilitator.";
+  const apart = [[r.other_sponsor, "with the fee paid by an account that is not a known facilitator"], [r.self, "from the seller to itself"],
+    [r.dust, "under 0.001 USDC"], [r.payer_paid + r.seller_paid, "sent as an ordinary transaction by the payer or the seller"]]
+    .filter(([c]) => c).map(([c, what]) => `${c} ${what}`);
+  if (apart.length) t += ` Other USDC transfers in, not counted: ${apart.join("; ")}.`;
+  return `${t} ${span}.`;
+}
+
+async function checkSeller(address) {
+  const status = (text, bad = false) => { $("check-status").textContent = text; $("check-status").className = bad ? "error" : ""; };
+  $("check-result").hidden = true;
+  if (!seller.validAccount(address)) {
+    status(address.startsWith("C") ? "This is a contract address. Horizon keeps no payment history for contracts, so only G… accounts can be checked."
+      : "Not a Stellar account address: it starts with G, has 56 characters and a valid checksum.", true);
+    return;
+  }
+  $("check-button").disabled = true;
+  try {
+    const r = await seller.check("stellar:pubnet", address, (u) => getJSON(u, 45000), { onProgress: (t) => status(`Working: ${t}…`) });
+    $("check-summary").textContent = sellerText(r);
+    $("check-table").hidden = !r.payers.length;
+    $("check-payers").replaceChildren(...r.payers.map((p) => {
+      const tr = document.createElement("tr");
+      tr.className = p.state;
+      tr.innerHTML = `<td><a target="_blank" rel="noopener"></a></td><td class="num"></td><td class="num"></td><td></td><td></td><td></td>`;
+      const a = tr.children[0].firstChild;
+      a.href = `https://stellar.expert/explorer/public/${p.payer.startsWith("C") ? "contract" : "account"}/${p.payer}`;
+      a.textContent = short(p.payer);
+      a.title = p.payer;
+      [p.payments, p.usdc, p.first.slice(0, 10), p.last.slice(0, 10), p.link ? LINK_TEXT[p.link] : STATE_TEXT[p.state]]
+        .forEach((v, i) => (tr.children[i + 1].textContent = String(v)));
+      return tr;
+    }));
+    $("check-result").hidden = false;
+    status(`Done: ${short(address)}, read live just now.`);
+    window.history.replaceState(null, "", `?seller=${address}`);
+  } catch (e) {
+    status(e.message === "HTTP 404" ? "No such account on Stellar mainnet."
+      : `Could not read Horizon (${e.name === "AbortError" ? "timed out" : e.message}). Try again in a minute.`, true);
+  } finally {
+    $("check-button").disabled = false;
+  }
+}
+
+async function sellerForm() {
+  $("check-form").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    checkSeller($("check-address").value.trim());
+  });
+  const asked = new URLSearchParams(location.search).get("seller");
+  if (asked) {
+    $("check-address").value = asked;
+    checkSeller(asked.trim());
+  }
+  try {
+    const listed = parseListed(await getText(NET["stellar:pubnet"].listed));
+    $("check-listed").replaceChildren(...[...listed].map((a) => Object.assign(document.createElement("option"), { value: a })));
+  } catch { /* the list only fills the suggestions; the live part below reports the same failure */ }
+}
+
 export async function main() {
+  sellerForm();
   history();
   checks();
   wallets();

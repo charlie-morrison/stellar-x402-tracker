@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / archive.py / feepayers.py / links.py /
-wallets.py / docs/tracker.mjs / docs/mpp.mjs one way at a time on a
+wallets.py / seller.py / docs/tracker.mjs / docs/mpp.mjs / docs/seller.mjs one way at a time on a
 temp copy; that module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
 Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails.
 `python3 mutants.py archive` runs only the mutants whose name contains "archive" (the control still runs every test);
@@ -242,6 +242,45 @@ MUTANTS = [
     ("wallets: limit on every rule", "wallets.py", 'some_limit += any(', 'some_limit += all('),
     ("wallets: error to stdout", "wallets.py", "), file=sys.stderr)", "))"),
     ("wallets: recent always", "wallets.py", "if a.recent:", "if True:"),
+    ("seller: self counted as paid", "seller.py", "if sender == seller:", "if False:"),
+    ("seller: dust settled", "seller.py", "if units < classify.DUST_FLOOR:", "if False:"),
+    ("seller: dust floor inclusive", "seller.py", "if units < classify.DUST_FLOOR:", "if units <= classify.DUST_FLOOR:"),
+    ("seller: other sponsors settled", "seller.py", "        if kind != \"facilitator\":\n            continue", "        if kind not in (\"facilitator\", \"other_sponsor\"):\n            continue"),
+    ("seller: overlap counted twice", "seller.py", "out.setdefault(key, (fee, sender, units, at))", "out[(key, len(out))] = (fee, sender, units, at)"),
+    ("seller: unknown creator is independent", "seller.py", "if creators.get(payer) is None or creators.get(seller) is None:", "if False:"),
+    ("seller: unknown seller creator ignored", "seller.py", "if creators.get(payer) is None or creators.get(seller) is None:", "if creators.get(payer) is None:"),
+    ("seller: link lost", "seller.py", "    if kind:\n        return \"linked\", kind", "    if False:\n        return \"linked\", kind"),
+    ("seller: oldest first", "seller.py", "order=desc&limit=", "order=asc&limit="),
+    ("seller: no transactions joined", "seller.py", '"&join=transactions" + ', '"" + '),
+    ("seller: cursor not moved", "seller.py", 'cur = recs[-1]["paging_token"]', 'cur = ""'),
+    ("seller: cut crawl called complete", "seller.py", "return rows, max_pages, False", "return rows, max_pages, True"),
+    ("seller: payer cap ignored", "seller.py", "known)[:max_payers]", "known)"),
+    ("seller: quiet payers looked up first", "seller.py", "return sorted(n, key=lambda a: (-n[a], a))", "return sorted(n, key=lambda a: (n[a], a))"),
+    ("seller: seller's creator not read", "seller.py", "{seller, *payers}", "{*payers}"),
+    ("seller: creators read for nobody", "seller.py", "{}, get, pause) if payers else {}", "{}, get, pause)"),
+    ("seller: payers by volume", "seller.py", 'key=lambda p: (-p["payments"], p["payer"])', 'key=lambda p: (-p["usdc"], p["payer"])'),
+    ("seller: first is last", "seller.py", 'out["first"] = min(out["first"] or at, at)', 'out["first"] = max(out["first"] or at, at)'),
+    ("seller: payer last not moved", "seller.py", 'max(p["last"], at)', 'p["last"]'),
+    ("seller: state volume lost", "seller.py", 's["usdc"] += p["usdc"]', 's["usdc"] += 0'),
+    ("seller: checksum skipped", "seller.py", 'if not (a.address.startswith("G") and bazaar.valid_strkey(a.address)):', 'if not (a.address.startswith("G") and len(a.address) == 56):'),
+    ("seller: contract address accepted", "seller.py", 'if not (a.address.startswith("G") and bazaar.valid_strkey(a.address)):', 'if not bazaar.valid_strkey(a.address):'),
+    ("seller: every HTTP error is a missing account", "seller.py", "return 4 if e.code == 404 else 3", "return 4"),
+    ("seller: dead Horizon exits 0", "seller.py", 'print(f"Horizon unreachable: {type(e).__name__}", file=sys.stderr)\n        return 3', 'print(f"Horizon unreachable: {type(e).__name__}", file=sys.stderr)\n        return 0'),
+    ("js-seller: self counted as paid", "docs/seller.mjs", 'if (r.sender === seller) return "self";', ''),
+    ("js-seller: dust floor inclusive", "docs/seller.mjs", 'if (r.units < DUST_FLOOR) return "dust";', 'if (r.units <= DUST_FLOOR) return "dust";'),
+    ("js-seller: facilitator check off", "docs/seller.mjs", 'if (known.has(feePayer)) return "facilitator";', ''),
+    ("js-seller: any issuer", "docs/seller.mjs", 'ch.asset_issuer !== ISSUERS[`${network}|USDC`]', 'false'),
+    ("js-seller: failed transactions kept", "docs/seller.mjs", '|| !op.transaction_successful) continue;', ') continue;'),
+    ("js-seller: other payees kept", "docs/seller.mjs", '|| ch.to !== seller) return;', ') return;'),
+    ("js-seller: inner source not used", "docs/seller.mjs", 'tx.fee_account || tx.source_account || ""', 'tx.fee_account || ""'),
+    ("js-seller: overlap counted twice", "docs/seller.mjs", 'if (!out.has(r.key)) out.set(r.key, r);', 'out.set(r.key + out.size, r);'),
+    ("js-seller: unknown creator is independent", "docs/seller.mjs", 'return ["not_known", null];', 'return ["not_linked", null];'),
+    ("js-seller: same creator off", "docs/seller.mjs", 'if (cp !== null && cp === cs) return "same_creator";', ''),
+    ("js-seller: contract asks Horizon", "docs/seller.mjs", 'if (account.startsWith("C")) return null;', ''),
+    ("js-seller: any first operation", "docs/seller.mjs", 'recs[0].type === "create_account" && recs[0].account === account ?', 'true ?'),
+    ("js-seller: cut crawl called complete", "docs/seller.mjs", 'if (recs.length < PAGE) complete = true;', 'complete = true;'),
+    ("js-seller: payer cap ignored", "docs/seller.mjs", '.slice(0, maxPayers)', ''),
+    ("js-seller: checksum skipped", "docs/seller.mjs", 'return strkey(V_ACCOUNT, raw.slice(1, 33)) === addr;', 'return true;'),
 ]
 
 
@@ -249,7 +288,7 @@ TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "ba
          "docs/tracker.mjs": "test_parity.py", "history.py": "test_history.py",
          "scval.py": "test_mpp.py", "mpp.py": "test_mpp.py", "docs/mpp.mjs": "test_parity.py",
          "archive.py": "test_archive.py", "feepayers.py": "test_feepayers.py", "links.py": "test_links.py",
-         "wallets.py": "test_wallets.py"}
+         "wallets.py": "test_wallets.py", "seller.py": "test_seller.py", "docs/seller.mjs": "test_parity.py"}
 
 
 def run(root, src):
@@ -260,7 +299,7 @@ def run(root, src):
 FILES = ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
          "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py", "scval.py", "mpp.py", "test_mpp.py",
          "archive.py", "test_archive.py", "feepayers.py", "test_feepayers.py", "links.py", "test_links.py",
-         "wallets.py", "test_wallets.py")
+         "wallets.py", "test_wallets.py", "seller.py", "test_seller.py")
 
 
 def copy_to(root):
@@ -268,7 +307,7 @@ def copy_to(root):
     for f in FILES:
         shutil.copy(HERE / f, root / f)
     (root / "docs").mkdir()
-    for f in ("tracker.mjs", "mpp.mjs"):
+    for f in ("tracker.mjs", "mpp.mjs", "seller.mjs"):
         shutil.copy(HERE / "docs" / f, root / "docs" / f)
     for d in ("fixtures", "listed", "data"):
         shutil.copytree(HERE / d, root / d)

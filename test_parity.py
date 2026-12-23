@@ -13,11 +13,14 @@ import shutil
 import subprocess
 import unittest
 
+import bazaar
 import classify
 import history
 import horizon
 import mpp
 import scval
+import seller
+import test_seller
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 A = ["GAPAYERAAA", "GAPAYERBBB", "CSMARTCCC", "GPAYEEDDD", "GPAYEEEEE", "CSELLERFFF"]
@@ -275,6 +278,89 @@ class ParityMPP(unittest.TestCase):
                               "calls": [[m, p] for m, p in calls]}))
             jobs.append({"op": "mppscan", "pages": pages, "oldest": oldest, "latest": latest})
         self.assertEqual(js({"op": "batch", "jobs": jobs}), want)
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class ParitySeller(unittest.TestCase):
+    """docs/seller.mjs next to seller.py: the same report from the same Horizon answers, by the same requests."""
+
+    def compare(self, cases):
+        jobs, want = [], []
+        for network, address, fake, pages, payers in cases:
+            answers = {}
+
+            def get(url, fake=fake, answers=answers):
+                answers[url] = fake(url)
+                return answers[url]
+            report = seller.check(network, address, pages, payers, get, 0)
+            want.append({"report": report, "calls": fake.calls})
+            jobs.append({"op": "seller", "network": network, "address": address, "answers": answers, "maxPages": pages,
+                         "maxPayers": payers})
+        got = js({"op": "batch", "jobs": jobs})
+        self.assertEqual(len(got), len(want))
+        for i, (g, w) in enumerate(zip(got, want)):
+            self.assertEqual(g, w, f"case {i}")
+        return want
+
+    def test_saved_operations(self):
+        t = test_seller
+        cases = [(t.NET, t.SELLER, t.FakeHorizon({t.SELLER: t.saved(t.SELLER)}, {t.PAYER: t.SELLER, t.SELLER: "GX"}), 5, 40),
+                 (t.NET, t.S2, t.FakeHorizon({t.S2: t.saved(t.S2)}, {t.S2: "GX"}), 5, 40),
+                 (t.NET, t.SELLER, t.FakeHorizon({t.SELLER: t.Paging.OPS}, t.Paging.CREATORS), 2, 40),
+                 (t.NET, t.SELLER, t.FakeHorizon({t.SELLER: t.Paging.OPS}, t.Paging.CREATORS), 5, 40),
+                 (t.NET, t.SELLER, t.FakeHorizon({t.SELLER: []}), 5, 40)]
+        want = self.compare(cases)
+        self.assertEqual([w["report"]["settled"] for w in want], [2, 8, 400, 450, 0])
+
+    def test_random_sellers(self):
+        rng, t = random.Random(20261223), test_seller
+        people = ["GA", "GB", "GC", "GD", "CWALLET", t.SELLER]
+        cases = []
+        for _ in range(40):
+            net = rng.choice(classify.NETWORKS)
+            fac = sorted(history.FACILITATORS[net])[0]
+            issuers = [history.USDC_ISSUER[net]] * 5 + ["GDFAKE"]
+            ops = []
+            for n in range(rng.randint(0, 30), 0, -1):
+                o = t.op(n, rng.choice(people), rng.choice([t.SELLER] * 4 + ["GA"]),
+                         rng.choice(["0.0100000", "0.0010000", "0.0009999", "12.5", "0.0000001"]),
+                         rng.choice([fac, fac, fac, "GSPONSOR", "GA", t.SELLER]),
+                         f"2026-12-{rng.randint(1, 23):02d}T00:00:00Z",
+                         transaction_successful=rng.random() > 0.1,
+                         type=rng.choice(["invoke_host_function"] * 9 + ["payment"]))
+                ch = o["asset_balance_changes"][0]
+                ch.update(asset_issuer=rng.choice(issuers), type=rng.choice(["transfer"] * 9 + ["mint"]),
+                          asset_code=rng.choice(["USDC"] * 9 + ["EURC"]))
+                if rng.random() < 0.2:  # not fee-bumped: the transaction's source paid
+                    o["transaction"] = {"source_account": o["transaction"]["fee_account"]}
+                o["asset_balance_changes"] = [ch] * rng.randint(1, 2)
+                ops += [o] * rng.choice([1, 1, 1, 2])
+            creators = {p: rng.choice([None, "GF1", "GF2", *people]) for p in people if p[0] == "G"}
+            cases.append((net, t.SELLER, t.FakeHorizon({t.SELLER: ops}, creators), 5, rng.choice([1, 2, 40])))
+        want = self.compare(cases)
+        for s in seller.STATES:
+            self.assertTrue(any(w["report"][s]["payments"] for w in want), s)
+
+    def test_rows_out_of_order(self):
+        t = test_seller
+        ops = [t.op(n, "GA", t.SELLER, at=f"2026-12-0{d}T00:00:00Z") for n, d in ((3, 2), (2, 1), (1, 3))]
+        self.compare([(t.NET, t.SELLER, t.FakeHorizon({t.SELLER: ops}, {"GA": "G1"}), 5, 40)])
+
+    def test_addresses(self):
+        g = test_seller.SELLER
+        contract = "CCOEGPMGIO77TWTXNBAW47UGHQYLCMBWKJELZFIPN6H7NDCE3GVOLKDC"
+        texts = [g, test_seller.PAYER, contract, g[:-1] + "A", g[:-1], g + "A", g.lower(), "", "G" * 56,
+                 g[:20] + "1" + g[21:], g[:30] + ("A" if g[30] != "A" else "B") + g[31:]]
+        want = [t.startswith("G") and bazaar.valid_strkey(t) for t in texts]
+        self.assertEqual(want[:4], [True, True, False, False])
+        self.assertEqual(js({"op": "accounts", "texts": texts}), want)
+
+    def test_facilitators_are_the_same(self):
+        with open(os.path.join(HERE, "docs", "seller.mjs")) as f:
+            src = f.read()
+        for net, known in history.FACILITATORS.items():
+            for a in known:
+                self.assertIn(a, src, net)
 
 
 if __name__ == "__main__":

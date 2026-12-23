@@ -13,7 +13,16 @@ The raw count always sits next to the clean count, and testnet is never added to
 It also counts **MPP session payments** (the Machine Payments Protocol's payment channels) from contract events,
 see [MPP sessions](#mpp-sessions-payment-channels).
 
-**Live page:** https://charliemorrison.dev/stellar-x402-tracker/ shows the same numbers for the fee account's
+## Who it is for
+
+- **Anyone about to pay, list or fund an x402 seller on Stellar.** "300 payments" can mean 300 purchases or a seller
+  testing its own endpoint. [Check a seller](#check-one-seller) shows which one it is, for any address.
+- **Sellers** who want a link that shows real buyers: `https://charliemorrison.dev/stellar-x402-tracker/?seller=G…`.
+- **People who give an agent a wallet:** [is there a spending limit on it?](#smart-account-payers-is-there-a-limit-on-the-wallet)
+- **Ecosystem teams and analysts** who need a daily x402 and MPP count that leaves out self-payments, as JSON on the
+  [`data` branch](https://github.com/charlie-morrison/stellar-x402-tracker/tree/data).
+
+**Live page:** https://charliemorrison.dev/stellar-x402-tracker/ checks one seller on request and shows the same numbers for the fee account's
 latest transactions, read from public Horizon in your browser (no server, no key). Every row links to its
 transaction on stellar.expert, so each payment can be checked.
 
@@ -80,6 +89,31 @@ The Bazaar crawl the same day read 53,088 rows for a reported total of 52,545 an
 none on testnet. The list grew while it was being read, and offset paging can then repeat or skip rows; payees are
 deduplicated, so a repeat is harmless, but a seller listed during the crawl can be missed until the next run. A second
 crawl on 22.12.2026 found the same 10 payees.
+
+## Check one seller
+
+Paste an address into the live page, open `?seller=G…`, or run:
+
+```sh
+python3 seller.py --network stellar:pubnet --address GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
+```
+
+It reads the account's own operations, newest first, keeps the USDC transfers whose fee a known facilitator paid, and
+asks Horizon who created each payer. Every payer gets one of three answers: `linked` (the seller created it, it
+created the seller, or one account created both), `not_linked`, or `not_known`. A contract wallet is always `not_known`,
+because Horizon does not show its creator. The address does not have to be in the Bazaar.
+
+Four of the ten listed sellers, 23.12.2026:
+
+- `GDNJXCKW…WWRL`: 101 payments, all from one account that the seller created itself. Another 653 transfers had their fee
+  paid by an account that is not a known facilitator (see [Who paid the fee](#who-paid-the-fee-sponsors-the-tracker-does-not-list)).
+- `GBIX2M7H…OAFI`: 330 payments; 322 from three payers with no link to the seller, 8 from one it created.
+- `GB7THTEV…2GM2`: 20 payments; 15 from two payers with no link, 5 from an account with the same creator.
+- `GAROVY3K…MOIV`: no payment settled by the known facilitator, 9 transfers through an unknown fee sponsor.
+
+The link check looks one step back. If a seller creates an account that creates the payer, the payer comes out as
+`not_linked`. The command reads up to 5 pages of 200 operations (`--max-pages`), looks up the 40 busiest payers
+(`--max-payers`), and says `"complete": false` when it did not reach the account's first operation.
 
 ## History of the listed sellers
 
@@ -272,6 +306,8 @@ at 0.
   the fee, and groups them by fee payer (see above). It changes none of the x402 numbers.
 - `links.py` reads each payer's and seller's creator (the funder in its first `create_account` operation) and splits
   the x402 history into linked and independent payments (see above). It changes none of the x402 numbers either.
+- `seller.py` checks one seller on request (see above) with the rules of `feepayers.py` and `links.py`.
+  `docs/seller.mjs` is its browser port, compared with it by `test_parity.py` on saved and random operations.
 - `wallets.py` reads the signing rules of contract payers (see above) and changes none of the x402 numbers.
 - `mpp.py` reads MPP payment channels from Stellar RPC contract events; `scval.py` decodes the event XDR.
   `docs/mpp.mjs` is their browser port (integers that can pass 2^53 are BigInt), checked against them by
@@ -289,6 +325,7 @@ at 0.
 python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
 python3 test_history.py && python3 test_feepayers.py && python3 test_links.py
 python3 test_mpp.py && python3 test_archive.py && python3 test_wallets.py
+python3 test_seller.py
 python3 test_parity.py   # needs Node 18+
 python3 mutants.py --jobs 4
 ```
@@ -297,7 +334,7 @@ The tests run offline; their fixtures are a real testnet settlement, a real page
 and real channel events saved from Stellar RPC. `mutants.py` breaks the code on purpose, and every broken copy must
 fail a test.
 
-Status on 22.12.2026: all ten test files pass and 222/222 mutants are caught. Both run on GitHub on every push
+Status on 23.12.2026: all eleven test files pass and 261/261 mutants are caught. Both run on GitHub on every push
 (`.github/workflows/tests.yml`), where the full mutation check takes about half a minute.
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
 numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).

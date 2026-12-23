@@ -10,8 +10,12 @@
 // {"op":"mppdecode","values":[b64...]} -> decoded values, or "ERR" · {"op":"mppsymbol","names":[...]} -> base64
 // {"op":"mpp","opens":[...],"withdraws":[...],"network":"..."} -> {chans, skipped, rows, unmatched, summary|"ERR"}
 // {"op":"mppscan","pages":[[events, endLedger], ...],"oldest":N,"latest":N} -> {events, first, last, calls}
+// seller check (docs/seller.mjs):
+// {"op":"accounts","texts":[...]} -> [true|false, ...] (validAccount)
+// {"op":"seller","network":"...","address":"...","answers":{url: json},"maxPages":N,"maxPayers":N} -> {report, calls}
 import { summarize, amountUnits, paymentsFromOps, fmtAmount, parseListed, months } from "./docs/tracker.mjs";
 import * as mpp from "./docs/mpp.mjs";
+import * as seller from "./docs/seller.mjs";
 
 const job = JSON.parse(await new Promise((res) => {
   let buf = "";
@@ -54,6 +58,17 @@ async function answer(job) {
     } catch {
       return "ERR";
     }
+  }
+  if (job.op === "accounts") return job.texts.map(seller.validAccount);
+  if (job.op === "seller") {
+    const calls = [];
+    const getJSON = async (url) => {
+      calls.push(url);
+      if (!(url in job.answers)) throw new Error(`unexpected request ${url}`);
+      return job.answers[url];
+    };
+    const report = await seller.check(job.network, job.address, getJSON, { maxPages: job.maxPages, maxPayers: job.maxPayers });
+    return { report, calls };
   }
   if (job.op === "summarize") {
     const rows = job.rows.map((r) => ({ ...r, amount: BigInt(r.amount) }));
