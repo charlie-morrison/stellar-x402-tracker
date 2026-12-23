@@ -21,8 +21,8 @@
    "volume_base_units": 120000
   },
   "CBFMQEV265JKRNRVWAQUGTRQXIKRXKY5LATZ2HTYFAOIIEQ2WFHUTBLK": {
-   "payments": 9,
-   "volume_base_units": 510000
+   "payments": 11,
+   "volume_base_units": 649200
   },
   "CBOGGV54VPSCI3SOWT4HA3AAO25QHZDELHGSMXWNHNO5RX6GSW45OWKA": {
    "payments": 2,
@@ -53,29 +53,29 @@
    "volume_base_units": 75500000
   },
   "USDC": {
-   "payments": 525,
-   "volume": "6.7665400"
+   "payments": 546,
+   "volume": "18.2997300"
   },
   "XLM": {
-   "payments": 173,
-   "volume": "80.9447093"
+   "payments": 292,
+   "volume": "121.7933431"
   }
  },
- "channels_opened": 1394,
- "channels_settled": 750,
+ "channels_opened": 1625,
+ "channels_settled": 888,
  "first_open": "2026-12-13T06:04:32Z",
- "funders": 269,
+ "funders": 415,
  "gaps": 0,
- "last_payment": "2026-12-22T11:48:57Z",
+ "last_payment": "2026-12-23T11:40:03Z",
  "ledgers_scanned": [
   [
    6214882,
-   6383316
+   6400480
   ]
  ],
  "network": "stellar:testnet",
- "payments": 758,
- "recipients": 157,
- "updated": "2026-12-22T11:50:48Z",
- "withdraw_unmatched": 46
+ "payments": 900,
+ "recipients": 238,
+ "updated": "2026-12-23T11:41:09Z",
+ "withdraw_unmatched": 65
 }
