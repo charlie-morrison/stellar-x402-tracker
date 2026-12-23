@@ -237,8 +237,9 @@ Measured 22.12.2026, mainnet:
 [`CDFSYSSR…GDDD`](https://stellar.expert/explorer/public/contract/CDFSYSSRFZHJH5H3YVRXVV4KZQWLSUT2WOZD6YG5AMD5NA2VFUIGGDDD)
 added a rule named "keeper pay" that covers calls to the USDC contract and lets one signer spend at most 5 USDC per
 120,960 ledgers (about 7 days); 1.4314710 USDC of that was already spent. Its owner rule has no limit, so the wallet as
-a whole still counts as `no_policy`. That run counted 242 accounts in the window (ledgers 66,025,997 to 66,146,937): 226
-with no policy, 11 with a signature count, 4 with no rule for USDC, 1 unreadable. The daily JSON now lists every
+a whole still counts as `no_policy`. That run counted 242 accounts in the window (ledgers 66,025,997 to 66,146,937): 227
+have no policy on any rule and 1 could not be read. By their weakest rule that can pay USDC, 226 have no policy, 11 ask
+for a number of signatures, and 4 have no rule that covers USDC. The daily JSON now lists every
 limit it finds under `limits`: account, rule, amount, period and what is spent.
 
 The 7-day count sees only accounts that added a rule in the RPC's window, and only contracts that emit OpenZeppelin's
