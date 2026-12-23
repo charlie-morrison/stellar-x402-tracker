@@ -341,6 +341,29 @@ class ParitySeller(unittest.TestCase):
         for s in seller.STATES:
             self.assertTrue(any(w["report"][s]["payments"] for w in want), s)
 
+    def test_every_link_and_first_operation(self):
+        t = test_seller
+        people = ["GA", "GB", "GC", "GD", "GE", "GF"]
+        ops = [t.op(n, p, t.SELLER) for n, p in zip(range(6, 0, -1), people)]
+        first = {"GA": ("create_account", "GA", t.SELLER), "GB": ("create_account", "GB", "GBOTH"),
+                 "GD": ("payment", "GD", "GBOTH"), "GE": ("create_account", "GOTHER", "GBOTH"),
+                 "GF": ("create_account", "GF", "GELSE"), t.SELLER: ("create_account", t.SELLER, "GBOTH")}
+
+        class Odd(t.FakeHorizon):
+            def __call__(self, url):
+                page = super().__call__(url)
+                account = url.split("/accounts/")[1].split("/")[0]
+                if "order=asc&limit=1" in url and account in first:
+                    kind, who, funder = first[account]
+                    page["_embedded"]["records"] = [{"type": kind, "account": who, "funder": funder}]
+                return page
+        want = self.compare([(t.NET, t.SELLER, Odd({t.SELLER: ops}), 5, 40),
+                             (t.NET, t.SELLER, t.FakeHorizon({t.SELLER: ops}, {t.SELLER: "GC", "GC": "GX"}), 5, 40)])
+        self.assertEqual({p["payer"]: p["link"] or p["state"] for p in want[0]["report"]["payers"]},
+                         {"GA": "seller_created_payer", "GB": "same_creator", "GC": "not_known", "GD": "not_known",
+                          "GE": "not_known", "GF": "not_linked"})
+        self.assertEqual([p["link"] for p in want[1]["report"]["payers"] if p["payer"] == "GC"], ["payer_created_seller"])
+
     def test_rows_out_of_order(self):
         t = test_seller
         ops = [t.op(n, "GA", t.SELLER, at=f"2026-12-0{d}T00:00:00Z") for n, d in ((3, 2), (2, 1), (1, 3))]
