@@ -91,14 +91,20 @@ def simulate(network, contract, function, args=(), rpc=None):
     return scval.decode(res["results"][0]["xdr"]), res["latestLedger"]
 
 
-def policy_kind(network, wallet, rule_id, policy, rpc=None):
+def policy_info(network, wallet, rule_id, policy, rpc=None):
+    """{address, kind} of one policy; a spending limit also gets `limit`: the amount allowed per period and what the
+    policy says is already spent, in the token's smallest unit, and the period in ledgers."""
     for getter, kind in GETTERS:
         try:
-            simulate(network, policy, getter, (rule_id, wallet), rpc=rpc)
-            return kind
+            value, _ = simulate(network, policy, getter, (rule_id, wallet), rpc=rpc)
         except SimError:
             continue
-    return "other"
+        info = {"address": policy, "kind": kind}
+        if kind == "spending_limit":
+            info["limit"] = {"units": value["spending_limit"], "period_ledgers": value["period_ledgers"],
+                             "spent_units": value["cached_total_spent"]}
+        return info
+    return {"address": policy, "kind": "other"}
 
 
 def read_rules(network, contract, rpc=None):
@@ -117,8 +123,7 @@ def read_rules(network, contract, rpc=None):
                 raise
             rules.append({"id": r["id"], "name": r["name"], "covers": r["context_type"],
                           "signers": [s[0] for s in r["signers"]],
-                          "policies": [{"address": p, "kind": policy_kind(network, contract, r["id"], p, rpc)}
-                                       for p in r["policies"]],
+                          "policies": [policy_info(network, contract, r["id"], p, rpc) for p in r["policies"]],
                           "valid_until": r["valid_until"]})
     except SimError as e:  # no such getter, or not a smart account at all: say so, never guess a status
         return rules, ledger, str(e).split("\n")[0][:120]
@@ -217,14 +222,16 @@ def recent(network, rpc=None, scan=None):
             continue
         if isinstance(v, dict) and "context_type" in v and any(k <= set(v) for k in RULE_KEYS):
             accounts.add(e["contractId"])
-    by, some_policy, some_limit = dict.fromkeys(STATUSES, 0), 0, 0
+    by, some_policy, limits = dict.fromkeys(STATUSES, 0), 0, []
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for w in pool.map(lambda addr: inspect(network, addr, rpc), sorted(accounts)):
             by[w["status"]] += 1
             some_policy += any(r["policies"] for r in w["rules"])
-            some_limit += any(rule_kind(r) == "spending_limit" for r in w["rules"])
+            limits += [{"address": w["address"], "rule": r["id"], "name": r["name"], "covers": r["covers"], **p["limit"]}
+                       for r in w["rules"] for p in r["policies"] if p["kind"] == "spending_limit"]
     return {"ledgers": [first, last], "accounts": len(accounts), "by_status": by,
-            "policy_on_some_rule": some_policy, "limit_on_some_rule": some_limit}
+            "policy_on_some_rule": some_policy, "limit_on_some_rule": len({x["address"] for x in limits}),
+            "limits": limits}  # which rule of which account, so the count can be checked with --address
 
 
 def main(argv=None):

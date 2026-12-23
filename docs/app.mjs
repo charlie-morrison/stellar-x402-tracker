@@ -238,6 +238,16 @@ async function checks() {
   $("checks").textContent = `${a}. ${b}.`;
 }
 
+const LEDGER_S = 5; // a mainnet ledger closes about every 5 s (7 days = 120,960 ledgers)
+const USDC_CONTRACT = "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75";
+// « (5.0000000 USDC per about 7 days on CDFSY…GDDD)»: only rules for calls to USDC, the token of the others is unknown
+export function limitText(limits = []) {
+  const usdc = limits.filter((l) => l.covers[0] === "CallContract" && l.covers[1] === USDC_CONTRACT);
+  if (!usdc.length) return "";
+  return ` (${usdc.slice(0, 3).map((l) => `${fmtAmount(BigInt(l.units))} USDC per about ${+((l.period_ledgers * LEDGER_S) / 86400).toFixed(1)} days on `
+    + short(l.address)).join("; ")}${usdc.length > 3 ? "; …" : ""})`;
+}
+
 async function wallets() {
   try {
     const w = await getJSON(CHECKS.wallets);
@@ -248,7 +258,7 @@ async function wallets() {
     if (r) {
       const unread = r.by_status.not_readable;
       t += ` Across Stellar mainnet, ${r.accounts} smart accounts added a signing rule in the 7 days before the last daily run. `
-        + `${r.limit_on_some_rule} of them have a spending limit on any rule, and ${r.accounts - r.policy_on_some_rule - unread} have no policy at all`
+        + `${r.limit_on_some_rule} of them ${r.limit_on_some_rule === 1 ? "has" : "have"} a spending limit on any rule${limitText(r.limits)}, and ${r.accounts - r.policy_on_some_rule - unread} have no policy at all`
         + (unread ? ` (${unread} could not be read).` : ".");
     }
     $("wallets").textContent = t;

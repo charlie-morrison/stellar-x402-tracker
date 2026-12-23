@@ -32,9 +32,13 @@ def pay(tx, payer, payee=SELLER, amount=80_000):
     return classify.Payment(network=MAIN, tx=tx, payer=payer, payee=payee, amount=amount, facilitator="GA5SX")
 
 
+LIMIT = {"units": 50_000_000, "period_ledgers": 120_960, "spent_units": 14_314_710}
+
+
 def rule(rid=0, covers=("Default",), kinds=(), valid_until=None):
     return {"id": rid, "name": "r", "covers": list(covers), "signers": ["External"], "valid_until": valid_until,
-            "policies": [{"address": "C", "kind": k} for k in kinds]}
+            "policies": [dict({"address": "C", "kind": k}, **({"limit": LIMIT} if k == "spending_limit" else {}))
+                         for k in kinds]}
 
 
 class RealWallets(unittest.TestCase):
@@ -59,6 +63,9 @@ class RealWallets(unittest.TestCase):
                          ["no_policy", "spending_limit", "other", "other"])
         self.assertEqual(w["status"], "no_policy")
         self.assertEqual(wallets.used_kind(w, [1]), "spending_limit")
+        limits = [(r["name"], p["limit"]) for r in w["rules"] for p in r["policies"] if "limit" in p]
+        self.assertEqual(limits, [("daily-spend", {"units": 800_000_000, "period_ledgers": 17_048,
+                                                   "spent_units": 350_000_000})])
 
     def test_not_a_smart_account(self):
         w = wallets.inspect(MAIN, SAC, fake)
@@ -143,12 +150,15 @@ class ReadRules(unittest.TestCase):
                 asked.append((contract, function, args))
                 if function != getter:
                     raise wallets.SimError("no")
-                return 1, 7
+                return {"spending_limit": 5, "period_ledgers": 6, "cached_total_spent": 4, "spending_history": []}, 7
             return simulate
         for getter, kind in (("get_spending_limit_data", "spending_limit"), ("get_recipients", "recipients"),
                              ("get_threshold", "threshold"), ("nothing", "other")):
             with mock.patch.object(wallets, "simulate", answers(getter)):
-                self.assertEqual(wallets.policy_kind(MAIN, PASSKEY, 3, "CPOLICY"), kind)
+                want = {"address": "CPOLICY", "kind": kind}
+                if kind == "spending_limit":
+                    want["limit"] = {"units": 5, "period_ledgers": 6, "spent_units": 4}
+                self.assertEqual(wallets.policy_info(MAIN, PASSKEY, 3, "CPOLICY"), want)
         self.assertEqual(asked[0], ("CPOLICY", "get_spending_limit_data", (3, PASSKEY)))
 
 
@@ -223,12 +233,12 @@ class Recent(unittest.TestCase):
         def scan(topic):
             topics.append(topic)
             return ev + [ev[0], other, broken], 5, 9
-        found = {four[0]: ("no_policy", [rule(), rule(1, kinds=["spending_limit"])]),
+        found = {four[0]: ("no_policy", [rule(), rule(1, kinds=["other", "spending_limit"]), rule(2, kinds=["spending_limit"])]),
                  four[1]: ("threshold", [rule(kinds=["threshold"])]), four[2]: ("no_policy", [rule()]),
                  four[3]: ("not_readable", [rule()])}
 
         def inspect(network, addr, rpc=None):
-            return dict(zip(("status", "rules"), found[addr]))
+            return dict(zip(("status", "rules"), found[addr]), address=addr)
         with mock.patch.object(wallets, "inspect", inspect):
             r = wallets.recent(MAIN, scan=scan)
         self.assertEqual(topics, ["context_rule_added"])
@@ -237,6 +247,7 @@ class Recent(unittest.TestCase):
                          {"no_policy": 2, "threshold": 1, "not_readable": 1})
         # the owner rule of the first wallet has no limit, its agent rule has one
         self.assertEqual((r["policy_on_some_rule"], r["limit_on_some_rule"]), (2, 1))
+        self.assertEqual(r["limits"], [dict(address=four[0], rule=i, name="r", covers=["Default"], **LIMIT) for i in (1, 2)])
 
 
 def scval_map(d):

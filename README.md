@@ -233,6 +233,14 @@ Measured 22.12.2026, mainnet:
   By their weakest rule that can pay USDC, 254 have no policy, 11 ask for a number of signatures, 6 have no rule that
   covers USDC, and 1 could not be read.
 
+**The first limit on mainnet, 23.12.2026.** The next day's run found one. On 22.12 at 12:44 UTC
+[`CDFSYSSR…GDDD`](https://stellar.expert/explorer/public/contract/CDFSYSSRFZHJH5H3YVRXVV4KZQWLSUT2WOZD6YG5AMD5NA2VFUIGGDDD)
+added a rule named "keeper pay" that covers calls to the USDC contract and lets one signer spend at most 5 USDC per
+120,960 ledgers (about 7 days); 1.4314710 USDC of that was already spent. Its owner rule has no limit, so the wallet as
+a whole still counts as `no_policy`. That run counted 242 accounts in the window (ledgers 66,025,997 to 66,146,937): 226
+with no policy, 11 with a signature count, 4 with no rule for USDC, 1 unreadable. The daily JSON now lists every
+limit it finds under `limits`: account, rule, amount, period and what is spent.
+
 The 7-day count sees only accounts that added a rule in the RPC's window, and only contracts that emit OpenZeppelin's
 events. Rules are read as they are on the day of the run, not as they were when a payment was made.
 
@@ -334,7 +342,7 @@ The tests run offline; their fixtures are a real testnet settlement, a real page
 and real channel events saved from Stellar RPC. `mutants.py` breaks the code on purpose, and every broken copy must
 fail a test.
 
-Status on 23.12.2026: all eleven test files pass and 261/261 mutants are caught. Both run on GitHub on every push
+Status on 23.12.2026: all eleven test files pass and 265/265 mutants are caught. Both run on GitHub on every push
 (`.github/workflows/tests.yml`), where the full mutation check takes about half a minute.
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
 numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).
