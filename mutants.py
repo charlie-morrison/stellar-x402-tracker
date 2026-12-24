@@ -7,6 +7,7 @@ Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated c
 `--jobs 4` runs four at a time, each in its own copy."""
 import argparse
 import concurrent.futures
+import os
 import queue
 import shutil
 import subprocess
@@ -295,9 +296,14 @@ TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "ba
          "wallets.py": "test_wallets.py", "seller.py": "test_seller.py", "docs/seller.mjs": "test_parity.py"}
 
 
+# No .pyc files: Python trusts one when the source's size and its mtime in whole seconds match. A mutant that keeps the
+# size, undone within the same second, would stay in force for every later test in that copy.
+ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+
+
 def run(root, src):
     return subprocess.run([sys.executable, str(root / TESTS[src])], capture_output=True, text=True,
-                          timeout=120).returncode == 0
+                          timeout=120, env=ENV).returncode == 0
 
 
 FILES = ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
