@@ -4,7 +4,7 @@
     python3 onchain.py --network stellar:pubnet --listed listed/listed-stellar-pubnet.txt --out checks.json
     stellar contract invoke --id <registry C...> --source <publisher> --network testnet -- publish --checks-file-path checks.json
 
-Checks every listed seller with seller.py, one after another, and writes the JSON array the contract's `publish`
+Checks every listed seller with seller.py, four at a time, and writes the JSON array the contract's `publish`
 takes. It holds no key and sends nothing: the publisher signs with the Stellar CLI.
 
 A seller whose history was longer than --max-pages is still written: more pages could only add payers, so the count of
@@ -12,6 +12,7 @@ independent payers is «at least this many». A seller that could not be read is
 Exit 0 ok · 3 no seller could be read (nothing is written) · 5 some could not (the rest is written).
 """
 import argparse
+import concurrent.futures
 import json
 import sys
 import time
@@ -31,15 +32,17 @@ def record(out, checked_at):
 
 def check_all(network, sellers, max_pages, check=seller.check, now=time.time):
     """(records, sellers that could not be read). A record carries the time its check began."""
-    records, failed = [], []
-    for address in sellers:
+    def one(address):
         began = int(now())
         try:
-            records.append(record(check(network, address, max_pages), began))
+            return record(check(network, address, max_pages), began)
         except Exception as e:  # noqa: BLE001
             print(f"{address}: {type(e).__name__}", file=sys.stderr)
-            failed.append(address)
-    return records, failed
+            return None
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        got = list(pool.map(one, sellers))
+    return [r for r in got if r], [a for a, r in zip(sellers, got) if r is None]
 
 
 def main(argv=None, check=seller.check, now=time.time):
