@@ -18,4 +18,5 @@ seller-check = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+demo-wallet = { path = "../demo-wallet" }
 seller-registry = { path = "../seller-registry" }

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["seller-check", "seller-registry", "seller-policy"]
+members = ["demo-wallet", "seller-check", "seller-registry", "seller-policy"]
 
 [workspace.package]
 version = "0.1.0"

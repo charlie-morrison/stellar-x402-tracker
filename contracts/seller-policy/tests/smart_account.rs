@@ -1,43 +1,18 @@
 //! The policy on a real OpenZeppelin smart account: the account's own `__check_auth` decides every payment here.
+use demo_wallet::DemoWallet;
 use seller_check::SellerCheck;
 use seller_policy::{SellerPolicy, SellerPolicyClient, SellerPolicyError, SellerPolicyParams};
 use seller_registry::{SellerRegistry, SellerRegistryClient};
 use soroban_sdk::{
-    auth::{Context, ContractContext, CustomAccountInterface},
-    contract, contractimpl,
-    crypto::Hash,
+    auth::{Context, ContractContext},
     map, symbol_short,
     testutils::{Address as _, BytesN as _, Ledger as _},
     vec, Address, Bytes, BytesN, Env, Error, IntoVal, Map, String, Symbol, Val, Vec,
 };
-use stellar_accounts::smart_account::{
-    self, AuthDigestPreimage, AuthPayload, ContextRule, ContextRuleType, Signer, SmartAccount, SmartAccountError,
-};
+use stellar_accounts::smart_account::{AuthPayload, ContextRule, ContextRuleType, Signer};
 
 const NOW: u64 = 1_798_000_000;
 const DAY: u64 = 86_400;
-
-#[contract]
-struct Wallet;
-
-#[contractimpl]
-impl Wallet {
-    pub fn __constructor(e: &Env, covers: ContextRuleType, signers: Vec<Signer>, policies: Map<Address, Val>) {
-        smart_account::add_context_rule(e, &covers, &String::from_str(e, "agent"), None, &signers, &policies);
-    }
-}
-
-#[contractimpl]
-impl CustomAccountInterface for Wallet {
-    type Error = SmartAccountError;
-    type Signature = AuthPayload;
-    fn __check_auth(e: Env, payload: Hash<32>, sig: AuthPayload, contexts: Vec<Context>) -> Result<(), Self::Error> {
-        smart_account::do_check_auth(&e, &payload, &sig, &contexts)
-    }
-}
-
-#[contractimpl(contracttrait)]
-impl SmartAccount for Wallet {}
 
 struct World {
     e: Env,
@@ -58,7 +33,7 @@ fn world() -> World {
     let agent = Signer::Delegated(Address::generate(&e));
     let params = SellerPolicyParams { registry: registry.clone(), min_independent_payers: 2, max_age_secs: 7 * DAY };
     let wallet = e.register(
-        Wallet,
+        DemoWallet,
         (
             ContextRuleType::CallContract(token.clone()),
             vec![&e, agent.clone()],
