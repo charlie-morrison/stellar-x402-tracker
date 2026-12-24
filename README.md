@@ -32,8 +32,11 @@ A facilitator's transaction count looks like x402 usage, but a lot of it isn't. 
 transfers relayed through the mainnet fee account `GA5SXMFJ…IF3M` were one account sending itself 0.0001 USDC.
 A dashboard that counts transactions would have reported those as payments.
 
-Nobody else counts these on Stellar yet. Dune's agentic payments table, for example, covers x402 on Base, Polygon
-and Solana and MPP only on Tempo (its documentation, read 18.12.2026).
+Dune's agentic payments table covers x402 on Base, Polygon and Solana and MPP only on Tempo (its documentation, read
+18.12.2026), so Stellar is missing there. This tracker is not the only Stellar count, though. [AgentPulse](https://github.com/Emart29/agentpulse),
+another entry in the same hackathon, counts more than this tracker does: it also covers sellers outside the Bazaar and
+relayers this tracker does not list, and it has found 45 MPP channels on mainnet since April (its site, 24.12.2026). What
+this tracker adds is the question behind the count: are the payers independent of the seller?
 
 ## On-chain references
 
@@ -274,7 +277,9 @@ First run, 18.12.2026 (about 11:43 UTC, the last 7 days):
   payments**, 78 of them in test USDC (4.5635700) and 24 in test XLM (20.0450000). The other 15 payments used three
   other tokens; the tracker shows those in base units because it does not read their decimals.
 
-So the MPP session tooling is in use on testnet and has not reached mainnet yet, at least not in the last week.
+So the MPP session tooling is in use on testnet, and nobody opened a channel on mainnet that week. That is a statement
+about the window only: `mpp.py` cannot see older channels. AgentPulse, which reads the channel contracts' storage instead
+of events, lists 45 opened on mainnet since April (24.12.2026).
 
 The live page shows the same numbers for both networks side by side, read from the public RPC in your browser
 (`docs/mpp.mjs`, a port of `mpp.py` and `scval.py` held to them by `test_parity.py`). On 18.12 the page and
