@@ -1,16 +1,16 @@
 {
  "network": "stellar:pubnet",
- "x402": 528,
- "x402_units": "2.7200000",
- "independent": 412,
- "independent_units": "2.3760000",
+ "x402": 554,
+ "x402_units": "2.8060000",
+ "independent": 437,
+ "independent_units": "2.4520000",
  "linked": {
   "seller_created_payer": 111,
   "payer_created_seller": 0,
-  "same_creator": 5
+  "same_creator": 6
  },
- "linked_units": "0.3440000",
- "independent_payers": 4,
+ "linked_units": "0.3540000",
+ "independent_payers": 5,
  "contract_payer_payments": 1,
  "linked_pairs": [
   {
@@ -29,7 +29,7 @@
    "payer": "GBCVQCNFWPM3GDO4GPT4YEQ42ZHPY67QTJA3WN5ERQIKQDXKBX62SLNJ",
    "seller": "GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2",
    "link": "same_creator",
-   "payments": 5
+   "payments": 6
   },
   {
    "payer": "GB2CB43D3L33YRXYOT62IDWN3C65VFOHXHTSPQX4FNE37UJVMJIURN7N",

@@ -51,7 +51,7 @@
   {
    "address": "CCOEGPMGIO77TWTXNBAW47UGHQYLCMBWKJELZFIPN6H7NDCE3GVOLKDC",
    "status": "no_policy",
-   "ledger": 66147967,
+   "ledger": 66164254,
    "rules": [
     {
      "id": 0,
@@ -72,12 +72,12 @@
  ],
  "recent": {
   "ledgers": [
-   66027028,
-   66147968
+   66043315,
+   66164255
   ],
-  "accounts": 242,
+  "accounts": 234,
   "by_status": {
-   "no_policy": 226,
+   "no_policy": 218,
    "threshold": 11,
    "other": 0,
    "recipients": 0,
@@ -85,9 +85,21 @@
    "no_rule": 4,
    "not_readable": 1
   },
-  "policy_on_some_rule": 14,
-  "limit_on_some_rule": 1,
+  "policy_on_some_rule": 16,
+  "limit_on_some_rule": 2,
   "limits": [
+   {
+    "address": "CAOBYRPLLQNTCEY3CW6NUAETYF5RVMSBHRAVKR6J5XNR76DMZHKENPUQ",
+    "rule": 2,
+    "name": "keeper pay",
+    "covers": [
+     "CallContract",
+     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    ],
+    "units": 50000000,
+    "period_ledgers": 17280,
+    "spent_units": 50000000
+   },
    {
     "address": "CDFSYSSRFZHJH5H3YVRXVV4KZQWLSUT2WOZD6YG5AMD5NA2VFUIGGDDD",
     "rule": 2,

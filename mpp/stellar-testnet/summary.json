@@ -32,13 +32,25 @@
    "payments": 1,
    "volume_base_units": 120000000
   },
+  "CCHOIXRUZFAY3DZQCHQ7WMG4IL6JVM35KIHMKKY4EHDF572RSG62HGJK": {
+   "payments": 3,
+   "volume_base_units": 1100000
+  },
   "CCQ3ATGCCSAFDBA4R4WGGGZ67P6JP73JTQ4G66TPK33PHCYKRETKO2QM": {
    "payments": 11,
    "volume_base_units": 602500000
   },
+  "CCR2PAKKLQTZYKLBODO42DPRDSHIHMENR5OK2RNPVQ6NGVMP4BPHMKGJ": {
+   "payments": 2,
+   "volume_base_units": 1000000
+  },
   "CCRSLZWOG7A2UEXMTV6WDKATRGTPUXC5C2BWK3RBMP7E7IS2R4PPHXDO": {
    "payments": 12,
    "volume_base_units": 952500
+  },
+  "CCW2Q5JPBXYDAZYK5LXBAGPLK23JTCNCIKG2BS2BM7GMASNEDODA4357": {
+   "payments": 3,
+   "volume_base_units": 2900000
   },
   "CDCRAPYOMBTAIMSNC3YHJ5UNECKZ47UUWK4EYLKHXYRJXQRU3E3ZI6IV": {
    "payments": 1,
@@ -48,34 +60,38 @@
    "payments": 1,
    "volume_base_units": 120000000
   },
+  "CDOHCRPIFXUUSTGBQFMH633N5QHJKF2AC6WN3JF7YOWGUBJFJVWSOUHU": {
+   "payments": 4,
+   "volume_base_units": 3000000
+  },
   "CDZTODLVOHVISXAOBAX53EF4VL6342ZMS5UAHLLNNOOWI6DCOQPUUTD6": {
-   "payments": 15,
-   "volume_base_units": 75500000
+   "payments": 21,
+   "volume_base_units": 357500000
   },
   "USDC": {
-   "payments": 546,
-   "volume": "18.2997300"
+   "payments": 571,
+   "volume": "35.8197300"
   },
   "XLM": {
-   "payments": 314,
-   "volume": "218.9093431"
+   "payments": 409,
+   "volume": "553.3688553"
   }
  },
- "channels_opened": 1671,
- "channels_settled": 910,
+ "channels_opened": 1861,
+ "channels_settled": 1040,
  "first_open": "2026-12-13T06:04:32Z",
- "funders": 440,
+ "funders": 586,
  "gaps": 0,
- "last_payment": "2026-12-23T13:02:53Z",
+ "last_payment": "2026-12-24T11:35:34Z",
  "ledgers_scanned": [
   [
    6214882,
-   6401513
+   6417803
   ]
  ],
  "network": "stellar:testnet",
- "payments": 922,
- "recipients": 263,
- "updated": "2026-12-23T13:07:10Z",
- "withdraw_unmatched": 75
+ "payments": 1060,
+ "recipients": 364,
+ "updated": "2026-12-24T11:44:43Z",
+ "withdraw_unmatched": 82
 }
