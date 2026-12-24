@@ -1,0 +1,13 @@
+{
+  "name": "seller-policy-demo",
+  "private": true,
+  "type": "module",
+  "description": "Testnet demo of the seller policy: a smart account that pays only sellers with independent payers.",
+  "scripts": {
+    "demo": "node demo.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}

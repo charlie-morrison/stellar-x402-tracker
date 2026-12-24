@@ -7,7 +7,7 @@ use soroban_sdk::{
     auth::{Context, CustomAccountInterface},
     contract, contractimpl,
     crypto::Hash,
-    Address, Env, Map, String, Val, Vec,
+    Address, BytesN, Env, Map, String, Val, Vec,
 };
 // `SmartAccount`'s generated methods name these types.
 #[allow(unused_imports)]

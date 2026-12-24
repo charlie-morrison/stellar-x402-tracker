@@ -1,3 +1,4 @@
 __pycache__/
 .mut-*/
 contracts/target/
+node_modules/
