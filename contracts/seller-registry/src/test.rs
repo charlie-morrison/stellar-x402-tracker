@@ -1,5 +1,6 @@
 extern crate std;
 use super::*;
+use core::slice::from_ref;
 use soroban_sdk::{
     testutils::{Address as _, Events as _, Ledger as _, MockAuth, MockAuthInvoke},
     vec, Error, IntoVal,
@@ -120,8 +121,8 @@ fn handing_over_needs_both_signatures() {
     let args = (new.clone(),).into_val(&e);
     let invoke = MockAuthInvoke { contract: &r.address, fn_name: "set_publisher", args, sub_invokes: &[] };
     let (by_old, by_new) = (MockAuth { address: &old, invoke: &invoke }, MockAuth { address: &new, invoke: &invoke });
-    assert!(r.mock_auths(&[by_old.clone()]).try_set_publisher(&new).is_err());
-    assert!(r.mock_auths(&[by_new.clone()]).try_set_publisher(&new).is_err());
+    assert!(r.mock_auths(from_ref(&by_old)).try_set_publisher(&new).is_err());
+    assert!(r.mock_auths(from_ref(&by_new)).try_set_publisher(&new).is_err());
     assert_eq!(r.publisher(), old);
     r.mock_auths(&[by_old, by_new]).set_publisher(&new);
     assert_eq!(r.publisher(), new);

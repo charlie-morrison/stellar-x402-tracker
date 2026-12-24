@@ -11,7 +11,7 @@ use soroban_sdk::{
     vec, Address, Bytes, BytesN, Env, Error, IntoVal, Map, String, Symbol, Val, Vec,
 };
 use stellar_accounts::smart_account::{
-    self, AuthPayload, ContextRule, ContextRuleType, Signer, SmartAccount, SmartAccountError,
+    self, AuthDigestPreimage, AuthPayload, ContextRule, ContextRuleType, Signer, SmartAccount, SmartAccountError,
 };
 
 const NOW: u64 = 1_798_000_000;
