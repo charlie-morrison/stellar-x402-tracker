@@ -31,7 +31,19 @@ const vec = (...items) => xdr.ScVal.scvVec(items);
 const map = (...pairs) => xdr.ScVal.scvMap(pairs.map(([key, val]) => new xdr.ScMapEntry({ key, val })));
 const struct = (fields) => map(...Object.keys(fields).sort().map((k) => [sym(k), fields[k]]));
 
-class Refused extends Error {}
+/** The network's own error only says that authorization failed. The contract that refused, and its code, are in the
+ * diagnostic events: the first error event is the one raised, the rest repeat it on the way up. */
+class Refused extends Error {
+  constructor(sim) {
+    super(sim.error);
+    for (const { event } of JSON.parse(JSON.stringify(sim.events ?? []))) {
+      const [topic, value] = event.body.v0.topics;
+      if (topic?.symbol !== "error" || value?.error?.contract === undefined) continue;
+      Object.assign(this, { by: event.contract_id, code: value.error.contract });
+      return;
+    }
+  }
+}
 
 async function build(source, operation) {
   const account = await server.getAccount(source.publicKey());
@@ -41,7 +53,7 @@ async function build(source, operation) {
 
 async function simulate(tx) {
   const sim = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) throw new Refused(sim.error);
+  if (rpc.Api.isSimulationError(sim)) throw new Refused(sim);
   return sim;
 }
 
@@ -129,10 +141,9 @@ if (!needs || needs.some((k) => !o[k]) || !process.env.AGENT_SECRET || !/^\d+(\.
 try {
   await { deploy, pay }[command](Keypair.fromSecret(process.env.AGENT_SECRET), o);
 } catch (e) {
-  const code = e instanceof Refused && /Error\(Contract, #(\d+)\)/.exec(e.message)?.[1];
   if (process.env.DEBUG) console.error(e);
-  if (REASONS[code]) {
-    console.log(JSON.stringify({ refused: o.to, reason: REASONS[code], code: Number(code) }));
+  if (e instanceof Refused && command === "pay" && REASONS[e.code]) {
+    console.log(JSON.stringify({ refused: o.to, reason: REASONS[e.code], code: e.code, by: e.by }));
     process.exit(4);
   }
   console.error(String(e.message ?? e).split("\n")[0].slice(0, 300));
