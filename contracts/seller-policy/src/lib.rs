@@ -107,12 +107,8 @@ impl Policy for SellerPolicy {
             panic_with_error!(e, SellerPolicyError::NotAllowed);
         }
         let Some(seller) = payee(e, &context) else { panic_with_error!(e, SellerPolicyError::NotAllowed) };
-        let independent_payers;
-        let checked_at;
-        match judge(e, &params, &seller) {
-            Ok(v) => (independent_payers, checked_at) = v,
-            Err(why) => panic_with_error!(e, why),
-        }
+        let (independent_payers, checked_at) =
+            judge(e, &params, &seller).unwrap_or_else(|why| panic_with_error!(e, why));
         SellerAccepted { smart_account, seller, context_rule_id: context_rule.id, independent_payers, checked_at }
             .publish(e);
     }
