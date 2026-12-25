@@ -99,6 +99,8 @@ What this does not do:
 - The policy decides who gets paid, not how much. Use it next to a spending limit.
 - Someone who funds wallets through a middleman can still fake independent payers (see the limits of
   [the check](#check-one-seller)). It makes looking busy more expensive, not impossible.
+- A small group that pays many sellers counts as independent for each of them, and today
+  [three accounts make nearly all such payments](#payers-linked-to-their-seller). The owner can ask for more payers.
 - The contracts are tested, not audited.
 
 ## Why
@@ -283,6 +285,13 @@ first contract payer appeared on 21.12.2026: `CCOEGPMG…LKDC` paid 0.0080000 US
 fixed. The fixed Action's run on 21.12.2026 at 15:15 UTC counted 520 x402 payments (2.6890000 USDC). 116 are linked
 (0.3440000 USDC), the same as on 20.12. The other 404 (2.3450000 USDC) come from 4 payers, and one of them is that
 contract.
+
+**Independent of the seller does not mean a crowd.** On 25.12.2026 the history held 556 x402 payments (2.8100000 USDC),
+117 linked and 439 independent. The same three accounts made 436 of those 439, and each of them pays several listed
+sellers: `GCEOU7BS…KX7C` 235 payments to 6 sellers, `GCKTH26V…BU2L` 178 to 5, `GBCVQCNF…SLNJ` 23 to 3. The second one is
+a listed seller itself. They may be buyers, a crawler, or builders trying each other's services; the ledger does not say.
+We also followed the creators of these payers and sellers for up to four steps and found no further link, but for most
+of them public Horizon shows only the first step.
 
 ## Smart-account payers: is there a limit on the wallet?
 
