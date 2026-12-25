@@ -5,7 +5,7 @@
  "complete": true,
  "totals": {
   "other_sponsor": 690,
-  "facilitator": 560,
+  "facilitator": 564,
   "seller_paid": 3
  },
  "fee_payers": [
@@ -23,12 +23,12 @@
   {
    "fee_payer": "GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG64DYOUIWYIF3M",
    "kind": "facilitator",
-   "transfers": 560,
-   "usdc": "2.8250000",
+   "transfers": 564,
+   "usdc": "2.8330000",
    "payers": 11,
    "sellers": 7,
    "first": "2026-07-04T14:52:48Z",
-   "last": "2026-12-25T10:30:34Z",
+   "last": "2026-12-25T11:48:54Z",
    "example_tx": "0a29b8702ddcf92afd474c2aacca47ab198b686ce05f8243044ba1a2ae7a9fdf"
   },
   {

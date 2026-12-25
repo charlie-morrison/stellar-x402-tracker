@@ -1501,16 +1501,16 @@
  },
  "2026-12-25": {
   "network": "stellar:pubnet",
-  "raw": 2,
+  "raw": 6,
   "self": 0,
   "dust": 0,
-  "x402": 2,
+  "x402": 6,
   "relay": 0,
-  "clean": 2,
-  "clean_volume": "0.0040000",
-  "x402_volume": "0.0040000",
+  "clean": 6,
+  "clean_volume": "0.0120000",
+  "x402_volume": "0.0120000",
   "relay_volume": "0.0000000",
-  "payers": 1,
+  "payers": 2,
   "payees": 1,
   "contract_payers": 0
  }
