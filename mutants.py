@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / archive.py / feepayers.py / links.py /
-wallets.py / seller.py / docs/tracker.mjs / docs/mpp.mjs / docs/seller.mjs one way at a time on a
+wallets.py / seller.py / onchain.py / docs/tracker.mjs / docs/mpp.mjs / docs/seller.mjs one way at a time on a
 temp copy; that module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
 Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails.
 `python3 mutants.py archive` runs only the mutants whose name contains "archive" (the control still runs every test);
@@ -286,6 +286,23 @@ MUTANTS = [
     ("js-seller: cut crawl called complete", "docs/seller.mjs", 'if (recs.length < PAGE) complete = true;', 'complete = true;'),
     ("js-seller: payer cap ignored", "docs/seller.mjs", '.slice(0, maxPayers)', ''),
     ("js-seller: checksum skipped", "docs/seller.mjs", 'return strkey(V_ACCOUNT, raw.slice(1, 33)) === addr;', 'return true;'),
+    ("onchain: independent from linked", "onchain.py", '"independent": out["not_linked"]["payments"]', '"independent": out["linked"]["payments"]'),
+    ("onchain: not known counted as independent", "onchain.py", '"independent": out["not_linked"]["payments"]', '"independent": out["not_linked"]["payments"] + out["not_known"]["payments"]'),
+    ("onchain: linked and not known swapped", "onchain.py", '"linked": out["linked"]["payments"], "not_known": out["not_known"]["payments"]', '"linked": out["not_known"]["payments"], "not_known": out["linked"]["payments"]'),
+    ("onchain: payments passed as payers", "onchain.py", 'out["not_linked"]["payers"], "checked_at"', 'out["not_linked"]["payments"], "checked_at"'),
+    ("onchain: linked payers count too", "onchain.py", 'out["not_linked"]["payers"], "checked_at"', 'out["not_linked"]["payers"] + out["linked"]["payers"], "checked_at"'),
+    ("onchain: field renamed", "onchain.py", '"checked_at": checked_at}', '"checked": checked_at}'),
+    ("onchain: time after the check", "onchain.py", "return record(check(network, address, max_pages), began)", "return record(check(network, address, max_pages), int(now()))"),
+    ("onchain: failure not reported", "onchain.py", "[a for a, r in zip(sellers, got) if r is None]", "[]"),
+    ("onchain: failure stays quiet", "onchain.py", 'print(f"{address}: {type(e).__name__}", file=sys.stderr)', "pass"),
+    ("onchain: eight at once", "onchain.py", "ThreadPoolExecutor(4)", "ThreadPoolExecutor(8)"),
+    ("onchain: one at a time", "onchain.py", "ThreadPoolExecutor(4)", "ThreadPoolExecutor(1)"),
+    ("onchain: batch of thirty", "onchain.py", "MAX_BATCH = 20", "MAX_BATCH = 30"),
+    ("onchain: batch limit off by one", "onchain.py", "if len(sellers) > MAX_BATCH:", "if len(sellers) >= MAX_BATCH:"),
+    ("onchain: comments kept", "onchain.py", 'line.split("#")[0].strip()', "line.strip()"),
+    ("onchain: page limit ignored", "onchain.py", "check_all(a.network, sellers, a.max_pages, check, now)", "check_all(a.network, sellers, 10, check, now)"),
+    ("onchain: empty file written", "onchain.py", "    if not records:\n        return 3", "    if False:\n        return 3"),
+    ("onchain: partial run exits 0", "onchain.py", "return 5 if failed else 0", "return 0"),
 ]
 
 
@@ -293,7 +310,8 @@ TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "ba
          "docs/tracker.mjs": "test_parity.py", "history.py": "test_history.py",
          "scval.py": "test_mpp.py", "mpp.py": "test_mpp.py", "docs/mpp.mjs": "test_parity.py",
          "archive.py": "test_archive.py", "feepayers.py": "test_feepayers.py", "links.py": "test_links.py",
-         "wallets.py": "test_wallets.py", "seller.py": "test_seller.py", "docs/seller.mjs": "test_parity.py"}
+         "wallets.py": "test_wallets.py", "seller.py": "test_seller.py", "docs/seller.mjs": "test_parity.py",
+         "onchain.py": "test_onchain.py"}
 
 
 # No .pyc files: Python trusts one when the source's size and its mtime in whole seconds match. A mutant that keeps the
@@ -309,7 +327,8 @@ def run(root, src):
 FILES = ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
          "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py", "scval.py", "mpp.py", "test_mpp.py",
          "archive.py", "test_archive.py", "feepayers.py", "test_feepayers.py", "links.py", "test_links.py",
-         "wallets.py", "test_wallets.py", "seller.py", "test_seller.py")
+         "wallets.py", "test_wallets.py", "seller.py", "test_seller.py", "onchain.py", "test_onchain.py")
+CONTRACT_FILES = ("seller-check/src/lib.rs", "seller-registry/src/lib.rs")  # test_onchain.py compares fields with them
 
 
 def copy_to(root):
@@ -319,6 +338,9 @@ def copy_to(root):
     (root / "docs").mkdir()
     for f in ("tracker.mjs", "mpp.mjs", "seller.mjs"):
         shutil.copy(HERE / "docs" / f, root / "docs" / f)
+    for f in CONTRACT_FILES:
+        (root / "contracts" / f).parent.mkdir(parents=True)
+        shutil.copy(HERE / "contracts" / f, root / "contracts" / f)
     for d in ("fixtures", "listed", "data"):
         shutil.copytree(HERE / d, root / d)
     return root
