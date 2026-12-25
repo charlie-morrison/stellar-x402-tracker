@@ -1,0 +1,63 @@
+# Once a day: check every Bazaar-listed mainnet seller and publish the results to the seller registry on testnet, so
+# that a wallet with the seller policy keeps finding a fresh check (the demo wallet refuses one older than 7 days).
+# REGISTRY_SECRET is a testnet-only key: it can write this one registry and holds nothing of value.
+name: publish
+
+on:
+  schedule:
+    - cron: "53 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  REGISTRY: CCMZAYZGO3ELI6OXAOD4ER3G6GP2UUJ4V4BGN3MBJOHLRXGJIUR6SDXI
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: stellar CLI 30.0.1, release checked by SHA-256
+        run: |
+          f=stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSLo "/tmp/$f" "https://github.com/stellar/stellar-cli/releases/download/v30.0.1/$f"
+          echo "48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f  /tmp/$f" | sha256sum -c
+          mkdir -p /tmp/cli && tar -xzf "/tmp/$f" -C /tmp/cli
+      # exit 5 = some sellers could not be read: publish the rest, then fail in the last step
+      - name: Check the listed sellers on mainnet
+        id: check
+        run: |
+          rc=0
+          python3 onchain.py --network stellar:pubnet --listed listed/listed-stellar-pubnet.txt --out /tmp/checks.json || rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          [ "$rc" -eq 0 ] || [ "$rc" -eq 5 ]
+      - name: Publish to the registry on testnet
+        env:
+          STELLAR_ACCOUNT: ${{ secrets.REGISTRY_SECRET }}
+        run: |
+          /tmp/cli/stellar contract invoke --id "$REGISTRY" --network testnet --send yes -- \
+            publish --checks-file-path /tmp/checks.json
+      - name: Read one check back
+        run: |
+          seller=$(python3 -c 'import json; print(json.load(open("/tmp/checks.json"))[0]["seller"])')
+          want=$(python3 -c 'import json; print(json.load(open("/tmp/checks.json"))[0]["checked_at"])')
+          # reading needs a source account, not a key: the registry's own publisher address
+          got=$(/tmp/cli/stellar contract invoke --id "$REGISTRY" --network testnet --send no \
+            --source-account "$PUBLISHER" -- get_check --seller "$seller")
+          echo "$got"
+          echo "$got" | grep -q "\"checked_at\":\"\?$want\"\?"
+        env:
+          PUBLISHER: GDS4X4DA7ZHCSJ7AGV636DIQJFZAQALMTNYOUS3KZCFONDD5EJ45QBDS
+      - name: Fail if some sellers could not be read
+        if: ${{ steps.check.outputs.rc == '5' }}
+        run: |
+          echo "some sellers could not be read, see the check step"; exit 1

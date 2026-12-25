@@ -1,0 +1,59 @@
+# Contracts: format, lints, tests, and the wasm that gets deployed (uploaded with its SHA-256). Three jobs side by side.
+name: contracts
+
+on:
+  push:
+    branches-ignore: [data]
+    paths: ["contracts/**", ".github/workflows/contracts.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: contracts
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.1 --profile minimal -c rustfmt -c clippy && rustup default 1.100.1
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        if: ${{ !cancelled() }}
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.1 --profile minimal && rustup default 1.100.1
+      - run: cargo test --workspace --locked --no-fail-fast
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.1 --profile minimal -t wasm32v1-none && rustup default 1.100.1
+      - name: stellar CLI 30.0.1, release checked by SHA-256
+        run: |
+          f=stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSLo "/tmp/$f" "https://github.com/stellar/stellar-cli/releases/download/v30.0.1/$f"
+          echo "48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f  /tmp/$f" | sha256sum -c
+          mkdir -p /tmp/cli && tar -xzf "/tmp/$f" -C /tmp/cli
+      - run: /tmp/cli/stellar contract build --locked
+      - run: cd target/wasm32v1-none/release && sha256sum *.wasm | tee SHA256SUMS && ls -l *.wasm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contracts-wasm
+          path: |
+            contracts/target/wasm32v1-none/release/*.wasm
+            contracts/target/wasm32v1-none/release/SHA256SUMS

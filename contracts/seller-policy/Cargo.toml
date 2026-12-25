@@ -1,0 +1,22 @@
+[package]
+name = "seller-policy"
+description = "OpenZeppelin smart-account policy: pay an x402 seller only if independent payers use it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+stellar-accounts = { workspace = true }
+seller-check = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+demo-wallet = { path = "../demo-wallet" }
+seller-registry = { path = "../seller-registry" }

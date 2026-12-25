@@ -13,18 +13,77 @@ The raw count always sits next to the clean count, and testnet is never added to
 It also counts **MPP session payments** (the Machine Payments Protocol's payment channels) from contract events,
 see [MPP sessions](#mpp-sessions-payment-channels).
 
+And it puts the answer where a wallet can use it. `seller.py` finds out whether a seller's payers are independent of it,
+a registry contract keeps the result on chain, and a policy contract lets an agent's smart account pay only sellers that
+pass. See [A wallet that checks the seller first](#a-wallet-that-checks-the-seller-first).
+
 ## Who it is for
 
 - **Anyone about to pay, list or fund an x402 seller on Stellar.** "300 payments" can mean 300 purchases or a seller
   testing its own endpoint. [Check a seller](#check-one-seller) shows which one it is, for any address.
 - **Sellers** who want a link that shows real buyers: `https://charliemorrison.dev/stellar-x402-tracker/?seller=G…`.
-- **People who give an agent a wallet:** [is there a spending limit on it?](#smart-account-payers-is-there-a-limit-on-the-wallet)
+- **People who give an agent a wallet:** let it [pay only sellers that strangers already pay](#a-wallet-that-checks-the-seller-first),
+  and see [whether it has a spending limit](#smart-account-payers-is-there-a-limit-on-the-wallet).
 - **Ecosystem teams and analysts** who need a daily x402 and MPP count that leaves out self-payments, as JSON on the
   [`data` branch](https://github.com/charlie-morrison/stellar-x402-tracker/tree/data).
 
 **Live page:** https://charliemorrison.dev/stellar-x402-tracker/ checks one seller on request and shows the same numbers for the fee account's
 latest transactions, read from public Horizon in your browser (no server, no key). Every row links to its
 transaction on stellar.expert, so each payment can be checked.
+
+## A wallet that checks the seller first
+
+An agent that finds sellers by itself can be led to one that only looks busy. A spending limit caps what it loses there;
+it does not stop the payment. Three small contracts in [`contracts/`](contracts) do:
+
+1. **`seller-registry`** keeps the last check of each seller: payments settled, how many are independent, linked or not
+   known, how many independent payers, and when it was checked. One publisher writes, anyone reads. It refuses a check
+   whose numbers do not add up, one from the future, and one older than the check it has.
+2. **`seller-policy`** is a policy for [OpenZeppelin smart accounts](https://github.com/OpenZeppelin/stellar-contracts).
+   The owner puts it on the agent's rule and picks two numbers: how many independent payers a seller needs, and how old
+   its check may be. Every `transfer` that rule signs is refused unless the registry says the payee passes.
+3. **`demo-wallet`** is a smart account with that one rule, used by the tests and the demo below.
+
+They run on **testnet**; the checks inside are of **mainnet** sellers (the registry's `source()` says `stellar:pubnet`):
+
+- registry [`CCMZAYZG…6SDXI`](https://stellar.expert/explorer/testnet/contract/CCMZAYZGO3ELI6OXAOD4ER3G6GP2UUJ4V4BGN3MBJOHLRXGJIUR6SDXI)
+- policy [`CC6LIQWG…2P6H7`](https://stellar.expert/explorer/testnet/contract/CC6LIQWGJB2LBRSBKDSUAA4L24FHT5RY4GY5BXZ6ZFCENZEM4GS2P6H7)
+- demo wallet [`CDZPQMDJ…CN54M5`](https://stellar.expert/explorer/testnet/contract/CDZPQMDJKHB6OJ7L4TGMKHJM4YKZ7UQVKVS2F2PFDBFHYJIHQHCN54M5):
+  at least 2 independent payers, a check no older than 7 days
+
+What happened when the agent's key tried to pay from that wallet on 24.12.2026 (test XLM in place of USDC):
+
+- `GBIX2M7H…OAFI`, paid by strangers: **paid** 0.0080000, tx
+  [`16797ca2…4429f`](https://stellar.expert/explorer/testnet/tx/16797ca283a87cfb74709e4ec3fb425091a2af6a2de1f8fed11a44a127d4429f).
+- `GDNJXCKW…WWRL`, 101 payments, all from an account it created itself: **refused**, `TooFewIndependentPayers`.
+- an address the registry has never checked: **refused**, `SellerNotChecked`.
+
+A refused payment has no transaction to link to, because the network turns it down before it reaches the ledger. You can
+ask the policy yourself, with the [Stellar CLI](https://developers.stellar.org/docs/tools/cli) and no key:
+
+```sh
+stellar contract invoke --network testnet --send no \
+  --id CC6LIQWGJB2LBRSBKDSUAA4L24FHT5RY4GY5BXZ6ZFCENZEM4GS2P6H7 \
+  --source-account GDS4X4DA7ZHCSJ7AGV636DIQJFZAQALMTNYOUS3KZCFONDD5EJ45QBDS -- \
+  would_pay --context_rule_id 0 --smart_account CDZPQMDJKHB6OJ7L4TGMKHJM4YKZ7UQVKVS2F2PFDBFHYJIHQHCN54M5 \
+  --seller GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL
+```
+
+It answers `Error(Contract, #4)`, too few independent payers. For
+`GBIX2M7HNL2G2VYU5KZ446OSN55ZWHS3WBEUP4JTLS6R34VXIGTDOAFI` it answers `null`: nothing against paying. The codes are
+listed in [`seller-policy/src/lib.rs`](contracts/seller-policy/src/lib.rs).
+
+A GitHub Action (`.github/workflows/publish.yml`) runs once a day: `onchain.py` checks the listed sellers on mainnet and
+turns the results into the contract's records, and the Stellar CLI publishes them.
+
+What this does not do:
+
+- A contract cannot read Horizon, so the registry holds what its publisher measured. Trusting it means trusting that
+  publisher; `seller.py` repeats any check. Anyone can deploy a registry of their own and point the policy at it.
+- The policy decides who gets paid, not how much. Use it next to a spending limit.
+- Someone who funds wallets through a middleman can still fake independent payers (see the limits of
+  [the check](#check-one-seller)). It makes looking busy more expensive, not impossible.
+- The contracts are tested, not audited.
 
 ## Why
 
@@ -48,7 +107,8 @@ Things a reviewer can open on stellar.expert to check the numbers by hand:
 - One testnet MPP payment channel: contract [`CCGAY2IRNJLJ4RWLQIANJC6C6WDQHN5XOWH24F6OEHCJKMOWZKIODZPL`](https://stellar.expert/explorer/testnet/contract/CCGAY2IRNJLJ4RWLQIANJC6C6WDQHN5XOWH24F6OEHCJKMOWZKIODZPL)
   and its `withdraw` payout on 20.12.2026 10:07Z, [`1e8bc5aa…d7bfaed88`](https://stellar.expert/explorer/testnet/tx/1e8bc5aa405c67921f96c2eb220a31e717456f5afd8b98bae7990f1d7bfaed88).
 
-The tracker reads chains only: it deploys no contract and sends no transaction.
+The contracts this project deployed are listed [above](#a-wallet-that-checks-the-seller-first). The tracker itself only
+reads: it signs and sends nothing.
 
 ## How to run
 
@@ -115,7 +175,13 @@ Four of the ten listed sellers, 23.12.2026:
 - `GAROVY3K…MOIV`: no payment settled by the known facilitator, 9 transfers through an unknown fee sponsor.
 
 The link check looks one step back. If a seller creates an account that creates the payer, the payer comes out as
-`not_linked`. The command reads up to 5 pages of 200 operations (`--max-pages`), looks up the 40 busiest payers
+`not_linked`. That happens: for MPP Router (`GDK3AVW3…DXXB`, not in the Bazaar) we read its latest 760 USDC payments,
+25.09 to 14.12.2026. One account created both the seller and `GB5LCXFT…3XEE`, which paid the fee of all 760, so
+`seller.py` shows them as `other_sponsor` and settles none. By creators alone, 6 of the payments come from a payer with
+the seller's own creator, and 105 more from an account that this payer created, a link two steps away that the check
+does not see.
+
+The command reads up to 5 pages of 200 operations (`--max-pages`), looks up the 40 busiest payers
 (`--max-payers`), and says `"complete": false` when it did not reach the account's first operation.
 
 ## History of the listed sellers
@@ -320,6 +386,8 @@ at 0.
   the fee, and groups them by fee payer (see above). It changes none of the x402 numbers.
 - `links.py` reads each payer's and seller's creator (the funder in its first `create_account` operation) and splits
   the x402 history into linked and independent payments (see above). It changes none of the x402 numbers either.
+- `onchain.py` runs `seller.py` over a list of sellers and writes the records `seller-registry` takes. It holds no key
+  and sends nothing. `contracts/` has the contracts (Rust, soroban-sdk) and `contracts/demo/demo.mjs`, the payment demo.
 - `seller.py` checks one seller on request (see above) with the rules of `feepayers.py` and `links.py`.
   `docs/seller.mjs` is its browser port, compared with it by `test_parity.py` on saved and random operations.
 - `wallets.py` reads the signing rules of contract payers (see above) and changes none of the x402 numbers.
@@ -339,17 +407,21 @@ at 0.
 python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
 python3 test_history.py && python3 test_feepayers.py && python3 test_links.py
 python3 test_mpp.py && python3 test_archive.py && python3 test_wallets.py
-python3 test_seller.py
+python3 test_seller.py && python3 test_onchain.py
 python3 test_parity.py   # needs Node 18+
 python3 mutants.py --jobs 4
+(cd contracts && cargo test --workspace --locked)   # Rust 1.100.1
 ```
 
 The tests run offline; their fixtures are a real testnet settlement, a real page of a mainnet seller's operations,
 and real channel events saved from Stellar RPC. `mutants.py` breaks the code on purpose, and every broken copy must
 fail a test.
 
-Status on 23.12.2026: all eleven test files pass and 265/265 mutants are caught. Both run on GitHub on every push
-(`.github/workflows/tests.yml`), where the full mutation check takes about half a minute.
+Of the 18 contract tests, 11 put the policy on a real OpenZeppelin account and have it pay and refuse; 7 cover the
+registry. `test_onchain.py` also compares the record's fields and the batch limit with the contracts' source.
+
+Status on 25.12.2026: all twelve Python test files pass and 282/282 mutants are caught. They run on GitHub on every
+push (`.github/workflows/tests.yml`), and the contract tests whenever `contracts/` changes (`contracts.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
 numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).
 
@@ -366,6 +438,7 @@ numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.06
   `links.py` gives the independent count next to it (395 of 511 on 20.12.2026).
 - One smart account has paid a listed seller so far. `wallets.py` recognises OpenZeppelin-style accounts; any other
   contract payer is reported as `not_readable`, never guessed.
+- The contracts are on testnet only. Stellar resets testnet from time to time, which wipes them.
 - MPP charge payments are not counted (no on-chain marker). In the live table, MPP sessions are counted only for channels
   opened inside the RPC's 7-day window (a payout from an older channel is `withdraw_unmatched`, not counted); the
   archive matches them, but it only reaches back to the first run on 19.12.2026 (ledgers from 13.12 on).
