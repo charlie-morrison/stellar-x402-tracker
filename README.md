@@ -1,6 +1,20 @@
-# x402 on Stellar, counted honestly
+# Stellar x402 tracker: who really pays the seller?
 
-A small tracker for x402 payments that facilitators relay on Stellar. It reads the transactions a facilitator
+An x402 seller with 300 payments may have 300 customers, or it may have funded the paying account itself. On Stellar
+you can look that up: every `G…` account was created by another one, and that link is public. This project reads it and
+lets a wallet act on it:
+
+1. **Check** a seller: how many payments a known facilitator settled, from how many payers, and which payers are linked
+   to the seller. `seller.py`, or the form on the [live page](https://charliemorrison.dev/stellar-x402-tracker/).
+2. **Publish** the result: a registry contract on testnet holds the checks of listed mainnet sellers, renewed daily.
+3. **Refuse** to pay: a policy contract lets an agent's smart account pay only sellers that pass.
+   See [A wallet that checks the seller first](#a-wallet-that-checks-the-seller-first).
+
+```sh
+python3 gate.py --seller GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL   # would the wallet pay? (no key needed)
+```
+
+Underneath is a tracker for the x402 payments that facilitators relay on Stellar. It reads the transactions a facilitator
 account submitted (or fee-bumped) from Horizon and splits every relayed SEP-41 `transfer` into four groups:
 
 - **self**: the payer pays itself. Counted on its own and kept out of the clean numbers.
@@ -8,14 +22,9 @@ account submitted (or fee-bumped) from Horizon and splits every relayed SEP-41 `
 - **x402**: the payee is a listed x402 resource (`payTo`). This is the only group called a confirmed x402 payment.
 - **relay**: anything else the facilitator sent. A real transfer, but nothing proves it paid for an x402 resource.
 
-The raw count always sits next to the clean count, and testnet is never added to mainnet.
-
-It also counts **MPP session payments** (the Machine Payments Protocol's payment channels) from contract events,
-see [MPP sessions](#mpp-sessions-payment-channels).
-
-And it puts the answer where a wallet can use it. `seller.py` finds out whether a seller's payers are independent of it,
-a registry contract keeps the result on chain, and a policy contract lets an agent's smart account pay only sellers that
-pass. See [A wallet that checks the seller first](#a-wallet-that-checks-the-seller-first).
+The raw count always sits next to the clean count, and testnet is never added to mainnet. The tracker also counts
+**MPP session payments** (the Machine Payments Protocol's payment channels) from contract events, see
+[MPP sessions](#mpp-sessions-payment-channels).
 
 ## Who it is for
 
