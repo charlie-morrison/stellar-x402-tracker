@@ -316,6 +316,10 @@ have no policy on any rule and 1 could not be read. By their weakest rule that c
 for a number of signatures, and 4 have no rule that covers USDC. The daily JSON now lists every
 limit it finds under `limits`: account, rule, amount, period and what is spent.
 
+By 25.12.2026 there were two. [`CAOBYRPL…ENPUQ`](https://stellar.expert/explorer/public/contract/CAOBYRPLLQNTCEY3CW6NUAETYF5RVMSBHRAVKR6J5XNR76DMZHKENPUQ)
+has a rule with the same name, "keeper pay", at 5 USDC per 17,280 ledgers (about a day), and all 5 USDC were spent. That
+run counted 216 accounts in the window (ledgers 66,060,441 to 66,181,382), 202 of them with no policy on any rule.
+
 The 7-day count sees only accounts that added a rule in the RPC's window, and only contracts that emit OpenZeppelin's
 events. Rules are read as they are on the day of the run, not as they were when a payment was made.
 
@@ -376,6 +380,11 @@ First archive run, 19.12.2026 about 17:54 UTC: mainnet 0 channels and 0 payments
 By 22.12.2026 the testnet archive held 1,377 channels and 741 payments, but that jump is probably not demand: 1,033 of the
 channels were opened on 21.12, and one recipient (`GA2VPYZW…NYALK`) was named in 897 of the 1,377. Mainnet was still
 at 0.
+
+**The first mainnet channels, 23.12.2026.** The archive caught ten, opened from 15:11 UTC on that day by 2 payers, all to one
+recipient. Seven have paid out, once each: four in USDC, 0.0002546 USDC together, and three in other tokens. Amounts that
+small look like somebody trying the tooling, not like sales. By 25.12 (11:31 UTC) nothing had been added to them. The
+testnet archive held 2,170 channels and 1,293 payments by then, with one recipient named in 911 of the channels.
 
 ## How it works
 
