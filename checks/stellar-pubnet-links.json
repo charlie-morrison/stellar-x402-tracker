@@ -1,9 +1,9 @@
 {
  "network": "stellar:pubnet",
- "x402": 554,
- "x402_units": "2.8060000",
- "independent": 437,
- "independent_units": "2.4520000",
+ "x402": 556,
+ "x402_units": "2.8100000",
+ "independent": 439,
+ "independent_units": "2.4560000",
  "linked": {
   "seller_created_payer": 111,
   "payer_created_seller": 0,
