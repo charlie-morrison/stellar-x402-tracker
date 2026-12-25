@@ -10,6 +10,8 @@ lets a wallet act on it:
 3. **Refuse** to pay: a policy contract lets an agent's smart account pay only sellers that pass.
    See [A wallet that checks the seller first](#a-wallet-that-checks-the-seller-first).
 
+[Demo video](https://charliemorrison.dev/stellar-x402-tracker/demo.mp4), 1:44, with a synthetic voice (ElevenLabs).
+
 ```sh
 python3 gate.py --seller GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL   # would the wallet pay? (no key needed)
 ```
@@ -439,7 +441,7 @@ python3 mutants.py --jobs 4
 ```
 
 The tests run offline; their fixtures are a real testnet settlement, a real page of a mainnet seller's operations,
-and real channel events saved from Stellar RPC. `mutants.py` breaks the code on purpose, and every broken copy must
+and real channel events saved from Stellar RPC. `mutants.py` breaks the Python and JavaScript on purpose, and every broken copy must
 fail a test.
 
 Of the 18 contract tests, 11 put the policy on a real OpenZeppelin account and have it pay and refuse; 7 cover the
