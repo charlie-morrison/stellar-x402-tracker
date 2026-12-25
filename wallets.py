@@ -64,11 +64,19 @@ def contract_raw(addr):
     return raw
 
 
+def address_xdr(addr):
+    """ScAddress of an account (G...) or a contract (C...)."""
+    version, raw = scval.strkey_raw(addr)
+    if version == scval.V_ACCOUNT:
+        return struct.pack(">II", 0, 0) + raw
+    return struct.pack(">I", 1) + contract_raw(addr)
+
+
 def call_xdr(contract, function, args=()):
-    """Base64 TransactionEnvelope calling `function`; an int argument is a u32, a string a contract address.
+    """Base64 TransactionEnvelope calling `function`; an int argument is a u32, a string an address.
     Unsigned, all-zero source: simulation only."""
     raw = contract_raw(contract)
-    argv = [struct.pack(">II", 3, a) if isinstance(a, int) else struct.pack(">II", 18, 1) + contract_raw(a) for a in args]
+    argv = [struct.pack(">II", 3, a) if isinstance(a, int) else struct.pack(">I", 18) + address_xdr(a) for a in args]
     name = function.encode()
     return base64.b64encode(
         struct.pack(">II", 2, 0) + bytes(32)      # envelope v1; source: ed25519, zero key

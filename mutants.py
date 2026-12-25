@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / archive.py / feepayers.py / links.py /
-wallets.py / seller.py / onchain.py / docs/tracker.mjs / docs/mpp.mjs / docs/seller.mjs one way at a time on a
+wallets.py / seller.py / onchain.py / gate.py / docs/tracker.mjs / docs/mpp.mjs / docs/seller.mjs / docs/gate.mjs one way at a time on a
 temp copy; that module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
 Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails.
 `python3 mutants.py archive` runs only the mutants whose name contains "archive" (the control still runs every test);
@@ -205,7 +205,7 @@ MUTANTS = [
     ("mpp: no start margin", "mpp.py", "START_MARGIN = 20 ", "START_MARGIN = 1 "),
     ("mpp: more topics ignored", "mpp.py", '(["**"] if more_topics else [])', "[]"),
     ("js-mpp: no start margin", "docs/mpp.mjs", "const START_MARGIN = 20;", "const START_MARGIN = 1;"),
-    ("wallets: string argument as u32", "wallets.py", 'struct.pack(">II", 18, 1) + contract_raw(a)', 'struct.pack(">I", 3) + contract_raw(a)[:4]'),
+    ("wallets: string argument as u32", "wallets.py", 'struct.pack(">I", 18) + address_xdr(a)', 'struct.pack(">I", 3) + address_xdr(a)[4:8]'),
     ("wallets: name not padded", "wallets.py", 'name + b"\\0" * (-len(name) % 4)', "name"),
     ("wallets: accounts accepted", "wallets.py", "if version != scval.V_CONTRACT:", "if False:"),
     ("wallets: sim error ignored", "wallets.py", 'if "error" in res:', 'if "err" in res:'),
@@ -303,6 +303,26 @@ MUTANTS = [
     ("onchain: page limit ignored", "onchain.py", "check_all(a.network, sellers, a.max_pages, check, now)", "check_all(a.network, sellers, 10, check, now)"),
     ("onchain: empty file written", "onchain.py", "    if not records:\n        return 3", "    if False:\n        return 3"),
     ("onchain: partial run exits 0", "onchain.py", "return 5 if failed else 0", "return 0"),
+    ("wallets: account argument typed as a contract", "wallets.py", 'return struct.pack(">II", 0, 0) + raw', 'return struct.pack(">I", 1) + raw'),
+    ("gate: another registry accepted", "gate.py", 'if policy["registry"] != REGISTRY:', "if False:"),
+    ("gate: any contract error is a refusal", "gate.py", "if not code or int(code.group(1)) not in REASONS:", "if not code:"),
+    ("gate: refusal shown as pay", "gate.py", "out.update(pay=False,", "out.update(pay=True,"),
+    ("gate: refusal exits 0", "gate.py", 'return 0 if out["pay"] else 4', "return 0"),
+    ("gate: checksum skipped", "gate.py", "if not bazaar.valid_strkey(a.seller):", "if len(a.seller) != 56:"),
+    ("gate: the wallet's own check", "gate.py", '"get_check", (seller,)', '"get_check", (WALLET,)'),
+    ("gate: age as minimum", "gate.py", 'policy["min_independent_payers"], "max_age_secs"', 'policy["max_age_secs"], "max_age_secs"'),
+    ("gate: codes swapped", "gate.py", '3: "CheckTooOld", 4: "TooFewIndependentPayers"', '3: "TooFewIndependentPayers", 4: "CheckTooOld"'),
+    ("gate: another rule", "gate.py", "RULE = 0 ", "RULE = 1 "),
+    ("gate: dead RPC exits 0", "gate.py", "file=sys.stderr)\n        return 3", "file=sys.stderr)\n        return 0"),
+    ("js-gate: another registry accepted", "docs/gate.mjs", "if (policy.registry !== REGISTRY)", "if (false)"),
+    ("js-gate: any contract error is a refusal", "docs/gate.mjs", "if (!code || !(code in REASONS)) throw e;", "if (!code) throw e;"),
+    ("js-gate: refusal shown as pay", "docs/gate.mjs", "Object.assign(out, { pay: false,", "Object.assign(out, { pay: true,"),
+    ("js-gate: checksum skipped", "docs/gate.mjs", "if (strkey(account ? V_ACCOUNT : V_CONTRACT, key) !== addr)", "if (false)"),
+    ("js-gate: account typed as a contract", "docs/gate.mjs", "return account ? [", "return false ? ["),
+    ("js-gate: account called as a contract", "docs/gate.mjs", 'if (contract[0] !== "C") throw', "if (false) throw"),
+    ("js-gate: name not padded", "docs/gate.mjs", "...new Array((4 - (name.length % 4)) % 4).fill(0),", ""),
+    ("js-gate: name padded to a full word more", "docs/gate.mjs", "(4 - (name.length % 4)) % 4)", "4 - (name.length % 4))"),
+    ("js-gate: the wallet asked about itself", "docs/gate.mjs", '"would_pay", [RULE, WALLET, seller]', '"would_pay", [RULE, WALLET, WALLET]'),
 ]
 
 
@@ -311,7 +331,8 @@ TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "ba
          "scval.py": "test_mpp.py", "mpp.py": "test_mpp.py", "docs/mpp.mjs": "test_parity.py",
          "archive.py": "test_archive.py", "feepayers.py": "test_feepayers.py", "links.py": "test_links.py",
          "wallets.py": "test_wallets.py", "seller.py": "test_seller.py", "docs/seller.mjs": "test_parity.py",
-         "onchain.py": "test_onchain.py"}
+         "onchain.py": "test_onchain.py", "gate.py": "test_gate.py",
+         "docs/gate.mjs": "test_parity.py"}
 
 
 # No .pyc files: Python trusts one when the source's size and its mtime in whole seconds match. A mutant that keeps the
@@ -327,8 +348,10 @@ def run(root, src):
 FILES = ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
          "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py", "scval.py", "mpp.py", "test_mpp.py",
          "archive.py", "test_archive.py", "feepayers.py", "test_feepayers.py", "links.py", "test_links.py",
-         "wallets.py", "test_wallets.py", "seller.py", "test_seller.py", "onchain.py", "test_onchain.py")
-CONTRACT_FILES = ("seller-check/src/lib.rs", "seller-registry/src/lib.rs")  # test_onchain.py compares fields with them
+         "wallets.py", "test_wallets.py", "seller.py", "test_seller.py", "onchain.py", "test_onchain.py",
+         "gate.py", "test_gate.py", "README.md")
+CONTRACT_FILES = ("seller-check/src/lib.rs", "seller-registry/src/lib.rs",  # compared by test_onchain.py
+                  "seller-policy/src/lib.rs")  # and by test_gate.py
 
 
 def copy_to(root):
@@ -336,7 +359,7 @@ def copy_to(root):
     for f in FILES:
         shutil.copy(HERE / f, root / f)
     (root / "docs").mkdir()
-    for f in ("tracker.mjs", "mpp.mjs", "seller.mjs"):
+    for f in ("tracker.mjs", "mpp.mjs", "seller.mjs", "gate.mjs"):
         shutil.copy(HERE / "docs" / f, root / "docs" / f)
     for f in CONTRACT_FILES:
         (root / "contracts" / f).parent.mkdir(parents=True)

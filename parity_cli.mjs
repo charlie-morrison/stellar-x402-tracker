@@ -11,11 +11,15 @@
 // {"op":"mpp","opens":[...],"withdraws":[...],"network":"..."} -> {chans, skipped, rows, unmatched, summary|"ERR"}
 // {"op":"mppscan","pages":[[events, endLedger], ...],"oldest":N,"latest":N} -> {events, first, last, calls}
 // seller check (docs/seller.mjs):
+// policy answer (docs/gate.mjs):
+// {"op":"callxdr","calls":[[contract, fn, [args]], ...]} -> [base64 | "ERR", ...]
+// {"op":"gate","sellers":[...],"answers":{transaction: RPC result}} -> [answer | "ERR", ...], integers as strings
 // {"op":"accounts","texts":[...]} -> [true|false, ...] (validAccount)
 // {"op":"seller","network":"...","address":"...","answers":{url: json},"maxPages":N,"maxPayers":N} -> {report, calls}
 import { summarize, amountUnits, paymentsFromOps, fmtAmount, parseListed, months } from "./docs/tracker.mjs";
 import * as mpp from "./docs/mpp.mjs";
 import * as seller from "./docs/seller.mjs";
+import * as gate from "./docs/gate.mjs";
 
 const job = JSON.parse(await new Promise((res) => {
   let buf = "";
@@ -60,6 +64,16 @@ async function answer(job) {
     }
   }
   if (job.op === "accounts") return job.texts.map(seller.validAccount);
+  if (job.op === "callxdr") return job.calls.map(([c, fn, args]) => { try { return gate.callXdr(c, fn, args); } catch { return "ERR"; } });
+  if (job.op === "gate") {
+    const call = async (method, params) => {
+      if (method !== "simulateTransaction" || !(params.transaction in job.answers)) throw new Error("unexpected request");
+      return job.answers[params.transaction];
+    };
+    const out = [];
+    for (const s of job.sellers) { try { out.push(norm(await gate.ask(s, call))); } catch { out.push("ERR"); } }
+    return out;
+  }
   if (job.op === "seller") {
     const calls = [];
     const getJSON = async (url) => {

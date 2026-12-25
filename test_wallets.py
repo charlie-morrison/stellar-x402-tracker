@@ -2,6 +2,7 @@
     python3 test_wallets.py
 The fake RPC answers only the exact requests that were recorded, so a wrongly encoded call fails here too.
 """
+import base64
 import contextlib
 import copy
 import io
@@ -189,8 +190,16 @@ class Envelope(unittest.TestCase):
         for bad in (SELLER, PASSKEY[:-1] + "A"):
             with self.assertRaises(ValueError):
                 wallets.call_xdr(bad, "f")
-        with self.assertRaises(ValueError):
-            wallets.call_xdr(PASSKEY, "f", (SELLER,))
+        with self.assertRaises(ValueError):  # a muxed or pool address is neither an account nor a contract
+            wallets.call_xdr(PASSKEY, "f", (scval.strkey(scval.V_POOL, bytes(32)),))
+
+    def test_address_arguments(self):
+        # the last 12 bytes are the empty auth list, ext and signature list
+        raw = {a: scval.strkey_raw(a)[1] for a in (SELLER, PASSKEY)}
+        self.assertEqual(base64.b64decode(wallets.call_xdr(PASSKEY, "f", (SELLER,)))[-56:-12],
+                         b"\0\0\0\x12" + b"\0\0\0\0" + b"\0\0\0\0" + raw[SELLER])
+        self.assertEqual(base64.b64decode(wallets.call_xdr(PASSKEY, "f", (PASSKEY,)))[-52:-12],
+                         b"\0\0\0\x12" + b"\0\0\0\x01" + raw[PASSKEY])
 
 
 class Summary(unittest.TestCase):

@@ -4,6 +4,7 @@
 import { summarize, paymentsFromOps, parseListed, fmtAmount, label, months } from "./tracker.mjs";
 import * as mpp from "./mpp.mjs";
 import * as seller from "./seller.mjs";
+import * as gate from "./gate.mjs";
 
 const NET = {
   "stellar:pubnet": {
@@ -288,6 +289,33 @@ export function sellerText(r) {
   return `${t} ${span}.`;
 }
 
+const day = (secs) => new Date(Number(secs) * 1000).toISOString().slice(0, 10);
+const GATE_WHY = { 2: () => "the registry has no check of this seller (it covers the sellers listed in the Bazaar)",
+  3: (g) => `the registry's last check, ${day(g.check.checked_at)}, is too old`,
+  4: (g) => `the registry's check of ${day(g.check.checked_at)} counts ${g.check.independent_payers} independent payer${g.check.independent_payers === 1 ? "" : "s"}` };
+
+// the seller policy's own answer in words; every number comes from the contracts
+export function gateText(g) {
+  const rule = `The wallet asks for at least ${g.min_independent_payers} independent payers and a check no older than `
+    + `${+(Number(g.max_age_secs) / 86400).toFixed(1)} days.`;
+  return (g.pay ? `Our demo wallet on testnet would pay this seller: the registry's check of ${day(g.check.checked_at)} counts `
+    + `${g.check.independent_payers} independent payers. ` : `Our demo wallet on testnet would refuse to pay this seller: ${GATE_WHY[g.code](g)}. `) + rule;
+}
+
+async function showGate(address) {
+  const p = $("check-gate");
+  p.className = "";
+  p.textContent = "Asking the policy contract on testnet whether our demo wallet would pay this seller…";
+  try {
+    const g = await gate.ask(address, (method, params) => rpcCall(mpp.RPC["stellar:testnet"], method, params));
+    if ($("check-address").value.trim() !== address) return; // another seller was asked for meanwhile
+    p.className = g.pay ? "pay" : "refuse";
+    p.textContent = gateText(g);
+  } catch (e) {
+    p.textContent = `The policy contract on testnet did not answer (${e.name === "AbortError" ? "timed out" : e.message.split("\n")[0].slice(0, 120)}).`;
+  }
+}
+
 async function checkSeller(address) {
   const status = (text, bad = false) => { $("check-status").textContent = text; $("check-status").className = bad ? "error" : ""; };
   $("check-result").hidden = true;
@@ -314,6 +342,7 @@ async function checkSeller(address) {
       return tr;
     }));
     $("check-result").hidden = false;
+    showGate(address);
     status(`Done: ${short(address)}, read live just now.`);
     window.history.replaceState(null, "", `?seller=${address}`);
   } catch (e) {

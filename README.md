@@ -58,8 +58,17 @@ What happened when the agent's key tried to pay from that wallet on 24.12.2026 (
 - `GDNJXCKW…WWRL`, 101 payments, all from an account it created itself: **refused**, `TooFewIndependentPayers`.
 - an address the registry has never checked: **refused**, `SellerNotChecked`.
 
-A refused payment has no transaction to link to, because the network turns it down before it reaches the ledger. You can
-ask the policy yourself, with the [Stellar CLI](https://developers.stellar.org/docs/tools/cli) and no key:
+A refused payment has no transaction to link to, because the network turns it down before it reaches the ledger. But you
+can ask the deployed policy yourself. The live page does it for every seller you check, and so does this (no key, nothing
+is sent):
+
+```sh
+python3 gate.py --seller GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL   # refused: TooFewIndependentPayers
+python3 gate.py --seller GBIX2M7HNL2G2VYU5KZ446OSN55ZWHS3WBEUP4JTLS6R34VXIGTDOAFI   # would pay
+```
+
+The answer comes from the contract's own `would_pay`, so the [Stellar CLI](https://developers.stellar.org/docs/tools/cli)
+gives the same one (`Error(Contract, #4)`, or `null` when nothing speaks against paying):
 
 ```sh
 stellar contract invoke --network testnet --send no \
@@ -68,10 +77,6 @@ stellar contract invoke --network testnet --send no \
   would_pay --context_rule_id 0 --smart_account CDZPQMDJKHB6OJ7L4TGMKHJM4YKZ7UQVKVS2F2PFDBFHYJIHQHCN54M5 \
   --seller GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL
 ```
-
-It answers `Error(Contract, #4)`, too few independent payers. For
-`GBIX2M7HNL2G2VYU5KZ446OSN55ZWHS3WBEUP4JTLS6R34VXIGTDOAFI` it answers `null`: nothing against paying. The codes are
-listed in [`seller-policy/src/lib.rs`](contracts/seller-policy/src/lib.rs).
 
 A GitHub Action (`.github/workflows/publish.yml`) runs once a day: `onchain.py` checks the listed sellers on mainnet and
 turns the results into the contract's records, and the Stellar CLI publishes them.
@@ -388,6 +393,8 @@ at 0.
   the x402 history into linked and independent payments (see above). It changes none of the x402 numbers either.
 - `onchain.py` runs `seller.py` over a list of sellers and writes the records `seller-registry` takes. It holds no key
   and sends nothing. `contracts/` has the contracts (Rust, soroban-sdk) and `contracts/demo/demo.mjs`, the payment demo.
+- `gate.py` asks the deployed policy whether the demo wallet would pay a seller; `docs/gate.mjs` is its browser port,
+  compared with it by `test_parity.py` on answers the contracts really gave.
 - `seller.py` checks one seller on request (see above) with the rules of `feepayers.py` and `links.py`.
   `docs/seller.mjs` is its browser port, compared with it by `test_parity.py` on saved and random operations.
 - `wallets.py` reads the signing rules of contract payers (see above) and changes none of the x402 numbers.
@@ -407,7 +414,7 @@ at 0.
 python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
 python3 test_history.py && python3 test_feepayers.py && python3 test_links.py
 python3 test_mpp.py && python3 test_archive.py && python3 test_wallets.py
-python3 test_seller.py && python3 test_onchain.py
+python3 test_seller.py && python3 test_onchain.py && python3 test_gate.py
 python3 test_parity.py   # needs Node 18+
 python3 mutants.py --jobs 4
 (cd contracts && cargo test --workspace --locked)   # Rust 1.100.1
@@ -420,7 +427,7 @@ fail a test.
 Of the 18 contract tests, 11 put the policy on a real OpenZeppelin account and have it pay and refuse; 7 cover the
 registry. `test_onchain.py` also compares the record's fields and the batch limit with the contracts' source.
 
-Status on 25.12.2026: all twelve Python test files pass and 282/282 mutants are caught. They run on GitHub on every
+Status on 25.12.2026: all thirteen Python test files pass and 302/302 mutants are caught. They run on GitHub on every
 push (`.github/workflows/tests.yml`), and the contract tests whenever `contracts/` changes (`contracts.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
 numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).

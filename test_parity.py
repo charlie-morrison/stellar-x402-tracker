@@ -4,6 +4,7 @@ Runs classify.summarize, horizon.amount_units and horizon.payments_from_ops next
 parity_cli.mjs (needs `node` on PATH) on the same inputs and fails on any difference.
     python3 -m unittest test_parity
 """
+import base64
 import dataclasses
 import glob
 import json
@@ -15,12 +16,15 @@ import unittest
 
 import bazaar
 import classify
+import gate
 import history
 import horizon
 import mpp
 import scval
 import seller
+import test_gate
 import test_seller
+import wallets
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 A = ["GAPAYERAAA", "GAPAYERBBB", "CSMARTCCC", "GPAYEEDDD", "GPAYEEEEE", "CSELLERFFF"]
@@ -384,6 +388,63 @@ class ParitySeller(unittest.TestCase):
         for net, known in history.FACILITATORS.items():
             for a in known:
                 self.assertIn(a, src, net)
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class ParityGate(unittest.TestCase):
+    SELLERS = [test_gate.GOOD, test_gate.LINKED, test_gate.UNKNOWN]
+
+    def both(self, answers):
+        def py(s):
+            try:
+                return norm(gate.ask(s, lambda method, params: answers[params["transaction"]]))
+            except Exception:  # noqa: BLE001
+                return "ERR"
+        want = [py(s) for s in self.SELLERS]
+        self.assertEqual(js({"op": "gate", "sellers": self.SELLERS, "answers": answers}), want)
+        return want
+
+    def test_saved_answers(self):
+        self.assertEqual([(w["pay"], w["code"]) for w in self.both(test_gate.SAVED)],
+                         [(True, None), (False, "4"), (False, "2")])
+
+    def test_other_errors(self):
+        ask = wallets.call_xdr(gate.POLICY, "would_pay", (gate.RULE, gate.WALLET, test_gate.GOOD))
+        for error, want in (("HostError: Error(Contract, #3)", "3"), ("HostError: Error(Contract, #5)", None),
+                            ("HostError: Error(Storage, MissingValue)", None)):
+            got = self.both({**test_gate.SAVED, ask: {"error": error}})[0]
+            self.assertEqual(got if want is None else got["code"], want or "ERR")
+
+    def test_another_registry(self):
+        key = wallets.call_xdr(gate.POLICY, "get_seller_policy", (gate.RULE, gate.WALLET))
+        real = test_gate.SAVED[key]["results"][0]["xdr"]
+        raw = scval.strkey_raw(gate.REGISTRY)[1], scval.strkey_raw(gate.WALLET)[1]
+        other = base64.b64encode(base64.b64decode(real).replace(*raw)).decode()
+        self.assertNotEqual(other, real)
+        self.assertEqual(self.both({**test_gate.SAVED, key: {"results": [{"xdr": other}], "latestLedger": 1}}),
+                         ["ERR"] * 3)
+
+    def test_call_bytes(self):
+        g, c = test_gate.GOOD, gate.WALLET
+        calls = [[c, "f", []], [c, "abcd", [0, 2**32 - 1]], [c, "would_pay", [0, c, g]], [g, "f", []],
+                 [c, "f", [g[:-1] + "A"]], [c, "f", ["M" + g[1:]]], [c[:-1] + "A", "f", []]]
+
+        def py(contract, fn, args):
+            try:
+                return wallets.call_xdr(contract, fn, args)
+            except ValueError:
+                return "ERR"
+        want = [py(*x) for x in calls]
+        self.assertEqual([w == "ERR" for w in want], [False] * 3 + [True] * 4)
+        self.assertEqual(js({"op": "callxdr", "calls": calls}), want)
+
+    def test_same_contracts_and_reasons(self):
+        with open(os.path.join(HERE, "docs", "gate.mjs")) as f:
+            src = f.read()
+        for name in ("REGISTRY", "POLICY", "WALLET"):
+            self.assertIn(f'{name} = "{getattr(gate, name)}"', src)
+        for code, reason in gate.REASONS.items():
+            self.assertIn(f'{code}: "{reason}"', src)
 
 
 if __name__ == "__main__":
