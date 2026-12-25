@@ -120,6 +120,15 @@ class Summary(unittest.TestCase):
         self.assertEqual([(p["payer"], p["seller"], p["link"], p["payments"]) for p in s["linked_pairs"]],
                          [(PAYER, SELLER, "seller_created_payer", 3), (P2, S2, "same_creator", 1)])
 
+    def test_independent_payers_busiest_first(self):
+        # GIND2 pays two sellers; a seller paid only by linked accounts, a self-payment and a relay row add nothing
+        s = links.summarize(self.rows() + [pay("i1:0:0", "GIND2", S2), pay("i2:0:0", "GIND2", S2)], LISTED, REAL)
+        self.assertEqual(s["independent_by_payer"], [
+            {"payer": "GIND2", "payments": 3, "sellers": sorted([SELLER, S2])},
+            {"payer": IND, "payments": 2, "sellers": [SELLER]}])
+        self.assertEqual(sum(w["payments"] for w in s["independent_by_payer"]), s["independent"])
+        self.assertEqual(len(s["independent_by_payer"]), s["independent_payers"])
+
     def test_duplicates_once(self):
         r = self.rows()
         self.assertEqual(links.summarize(r + r, LISTED, REAL), links.summarize(r, LISTED, REAL))

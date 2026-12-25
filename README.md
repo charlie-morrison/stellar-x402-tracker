@@ -289,7 +289,8 @@ contract.
 **Independent of the seller does not mean a crowd.** On 25.12.2026 the history held 556 x402 payments (2.8100000 USDC),
 117 linked and 439 independent. The same three accounts made 436 of those 439, and each of them pays several listed
 sellers: `GCEOU7BS…KX7C` 235 payments to 6 sellers, `GCKTH26V…BU2L` 178 to 5, `GBCVQCNF…SLNJ` 23 to 3. The second one is
-a listed seller itself. They may be buyers, a crawler, or builders trying each other's services; the ledger does not say.
+a listed seller itself. `links.py` lists them under `independent_by_payer`, and the seller check on the page says how many
+other listed sellers each payer pays. They may be buyers, a crawler, or builders trying each other's services; the ledger does not say.
 We also followed the creators of these payers and sellers for up to four steps and found no further link, but for most
 of them public Horizon shows only the first step.
 
@@ -456,7 +457,7 @@ fail a test.
 Of the 18 contract tests, 11 put the policy on a real OpenZeppelin account and have it pay and refuse; 7 cover the
 registry. `test_onchain.py` also compares the record's fields and the batch limit with the contracts' source.
 
-Status on 25.12.2026: all thirteen Python test files pass and 302/302 mutants are caught. They run on GitHub on every
+Status on 25.12.2026: all thirteen Python test files pass and 307/307 mutants are caught. They run on GitHub on every
 push (`.github/workflows/tests.yml`), and the contract tests whenever `contracts/` changes (`contracts.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
 numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).

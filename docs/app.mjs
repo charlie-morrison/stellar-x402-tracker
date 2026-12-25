@@ -216,6 +216,7 @@ async function checks() {
   let a, b;
   try {
     const l = await getJSON(CHECKS.links);
+    const top = (l.independent_by_payer || []).slice(0, 3).reduce((x, w) => x + w.payments, 0);
     const linked = Object.values(l.linked).reduce((x, y) => x + y, 0);
     a = `Of ${l.x402} x402 payments in the history, ${linked} (${l.linked_units} USDC) come from payers linked to their `
       + `seller by account creation; ${l.independent} (${l.independent_units} USDC) come from ${l.independent_payers} `
@@ -223,7 +224,8 @@ async function checks() {
       + (l.contract_payer_payments
         ? ` (${l.contract_payer_payments} of these payments `
           + (l.contract_payer_payments === 1 ? "comes from a contract address" : "come from contract addresses")
-          + ", whose creator Horizon does not show)" : "");
+          + ", whose creator Horizon does not show)" : "")
+      + (l.independent_payers > 3 && top ? `; the three busiest made ${top} of these payments` : "");
   } catch (e) {
     a = `Linked payers: could not load (${why(e)})`;
   }
@@ -316,6 +318,19 @@ async function showGate(address) {
   }
 }
 
+// links.py's daily JSON, asked for once; without it the table just leaves the note out
+let linksJson;
+const dailyLinks = () => (linksJson ??= getJSON(CHECKS.links).catch(() => { linksJson = undefined; return {}; }));
+
+async function noteOtherSellers(address, payers) {
+  const { independent_by_payer: by } = await dailyLinks();
+  if ($("check-address").value.trim() !== address) return; // another seller was asked for meanwhile
+  payers.forEach((p, i) => {
+    const n = seller.otherSellers(by, p.payer, address);
+    if (n) $("check-payers").children[i].lastChild.textContent += `; also pays ${n} other listed seller${n === 1 ? "" : "s"}`;
+  });
+}
+
 async function checkSeller(address) {
   const status = (text, bad = false) => { $("check-status").textContent = text; $("check-status").className = bad ? "error" : ""; };
   $("check-result").hidden = true;
@@ -343,6 +358,7 @@ async function checkSeller(address) {
     }));
     $("check-result").hidden = false;
     showGate(address);
+    noteOtherSellers(address, r.payers);
     status(`Done: ${short(address)}, read live just now.`);
     window.history.replaceState(null, "", `?seller=${address}`);
   } catch (e) {

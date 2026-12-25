@@ -391,6 +391,17 @@ class ParitySeller(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "node not installed")
+class OtherSellers(unittest.TestCase):
+    """docs/seller.mjs reads links.py's own `independent_by_payer`: this seller is left out, an unknown payer gives 0."""
+
+    def test_counts(self):
+        rows = [{"payer": "GA", "payments": 5, "sellers": ["S1", "S2", "S3"]}, {"payer": "GB", "payments": 1, "sellers": ["S1"]}]
+        asks = [["GA", "S1"], ["GA", "S9"], ["GB", "S1"], ["GB", "S2"], ["GC", "S1"]]
+        self.assertEqual(js({"op": "others", "byPayer": rows, "asks": asks}), [2, 3, 0, 1, 0])
+        self.assertEqual(js({"op": "others", "asks": asks}), [0] * 5)
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
 class ParityGate(unittest.TestCase):
     SELLERS = [test_gate.GOOD, test_gate.LINKED, test_gate.UNKNOWN]
 

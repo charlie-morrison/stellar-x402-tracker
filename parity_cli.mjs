@@ -84,6 +84,7 @@ async function answer(job) {
     const report = await seller.check(job.network, job.address, getJSON, { maxPages: job.maxPages, maxPayers: job.maxPayers });
     return { report, calls };
   }
+  if (job.op === "others") return job.asks.map(([p, s]) => seller.otherSellers(job.byPayer, p, s));
   if (job.op === "summarize") {
     const rows = job.rows.map((r) => ({ ...r, amount: BigInt(r.amount) }));
     try {

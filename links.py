@@ -55,7 +55,7 @@ def summarize(payments, listed, creators):
     seen, out = set(), {"x402": 0, "x402_units": 0, "independent": 0, "independent_units": 0,
                         "linked": {k: 0 for k in KINDS}, "linked_units": 0, "independent_payers": set(),
                         "contract_payer_payments": 0}
-    pairs = {}
+    pairs, who = {}, {}
     for p in payments:
         if p.tx in seen or classify.label(p, listed) != "x402":
             continue
@@ -69,6 +69,9 @@ def summarize(payments, listed, creators):
             out["independent"] += 1
             out["independent_units"] += p.amount
             out["independent_payers"].add(p.payer)
+            w = who.setdefault(p.payer, {"payer": p.payer, "payments": 0, "sellers": set()})
+            w["payments"] += 1
+            w["sellers"].add(p.payee)
             continue
         out["linked"][kind] += 1
         out["linked_units"] += p.amount
@@ -77,6 +80,8 @@ def summarize(payments, listed, creators):
     for k in ("x402_units", "independent_units", "linked_units"):
         out[k] = classify.fmt_amount(out[k])
     out["independent_payers"] = len(out["independent_payers"])
+    out["independent_by_payer"] = sorted((dict(w, sellers=sorted(w["sellers"])) for w in who.values()),
+                                         key=lambda w: (-w["payments"], w["payer"]))
     out["linked_pairs"] = sorted(pairs.values(), key=lambda r: (-r["payments"], r["payer"], r["seller"]))
     return out
 

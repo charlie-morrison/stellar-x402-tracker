@@ -148,3 +148,9 @@ export async function check(network, seller, getJSON, { maxPages = 5, maxPayers 
   }
   return { network, pages, complete, ...report(seller, rows, creators, known) };
 }
+
+// how many other listed sellers this payer pays without a link to them (`independent_by_payer` of links.py's daily JSON)
+export function otherSellers(byPayer, payer, address) {
+  const row = (byPayer || []).find((r) => r.payer === payer);
+  return row ? row.sellers.filter((s) => s !== address).length : 0;
+}
