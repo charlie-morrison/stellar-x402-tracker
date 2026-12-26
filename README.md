@@ -4,7 +4,7 @@ An x402 seller with 300 payments may have 300 customers, or it may have funded t
 you can look that up: every `G…` account was created by another one, and that link is public. This project reads it and
 lets a wallet act on it:
 
-1. **Check** a seller: how many payments a known facilitator settled, from how many payers, and which payers are linked
+1. **Check** a seller: how many payments a third account submitted for the payer, as x402 facilitators do, and which payers are linked
    to the seller. `seller.py`, or the form on the [live page](https://charliemorrison.dev/stellar-x402-tracker/).
 2. **Publish** the result: a registry contract on testnet holds the checks of listed mainnet sellers, renewed daily.
 3. **Refuse** to pay, in one of two places: [one line in the agent's x402 client](#one-line-in-an-x402-client), or a policy
@@ -14,16 +14,13 @@ lets a wallet act on it:
 [Demo video](https://charliemorrison.dev/stellar-x402-tracker/demo.mp4), 1:44, with a synthetic voice (ElevenLabs). It was recorded
 before the correction below.
 
-> **Correction, 26.12.2026.** Until today this page presented `GDNJXCKW…WWRL` as a seller that only pays itself. That was
-> wrong. The check counts a payment only when a known facilitator paid its fee. For this seller that is 101 payments, all from an
-> account it created. Another 665 went through a relay that its own accounts set up, and the check left them out. With them the
-> seller has 766 payments: 370 from its own account, and 396 (3.9110000 of 4.4480000 USDC) from 14 payers with no link found.
-> Three of those 14 also pay `GBIX2M7H…OAFI`, the seller that passes. So the refusals of `GDNJXCKW…WWRL` below show how the
-> contracts and the client hook work. They are not a finding about this seller. Next we will count payers whichever
-> third account paid the fee, and pick another example.
+> **Correction, 26.12.2026.** Until then this page presented `GDNJXCKW…WWRL` as a seller that only pays itself. That was
+> wrong. The check counted a payment only when a known facilitator paid its fee, and this seller also runs its own relay. Now
+> the check counts payments through any third account. This seller has 766: 370 from an account it created, and 396
+> (3.9110000 of 4.4480000 USDC) from 14 payers with no link found. The policy contract would pay it.
 
 ```sh
-python3 gate.py --seller GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL   # would the wallet pay? (no key needed)
+python3 gate.py --seller GCB5WZT5VCBBATGMQMTB6TLUXD6KQC6N5ITRWK3CCP4J3YOCE45FA2GO   # would the wallet pay? (no key needed)
 ```
 
 Underneath is a tracker for the x402 payments that facilitators relay on Stellar. It reads the transactions a facilitator
@@ -69,7 +66,7 @@ client.onBeforePaymentCreation(sellerGuard({ minIndependentPayers: 2 }));
 
 Before each payment it asks who already pays that seller on mainnet, and stops the payment when fewer than
 `minIndependentPayers` payers are independent of the seller. It asks the registry contract below first (one read-only call). A seller the
-registry does not have, or has only an old check of, is read live from Horizon, which took 4 to 17 seconds when we tried
+registry does not have, or has only an old check of, is read live from Horizon, which took 4 to 29 seconds when we tried
 it; the answer is kept for an hour. `registry: false` always reads Horizon, so you do not have to trust our registry. If neither
 source answers, it does not pay. It has TypeScript types and needs no key.
 
@@ -80,13 +77,15 @@ x402.org facilitator. It makes its own key, so it needs no setup:
 cd examples/x402-guard && npm ci --ignore-scripts && node demo.mjs   # Node 22.12+
 ```
 
-One run, 26.12.2026, 0.01 test XLM a payment, against the addresses of two real mainnet sellers:
+One run, 26.12.2026, 0.01 test XLM a payment, against two real mainnet addresses:
 
 - `GBIX2M7H…OAFI`, with the guard: **paid**, tx
-  [`c86c7fa0…55a0370`](https://stellar.expert/explorer/testnet/tx/c86c7fa005a09c75b117b1c9619a5dc721c59ce3f8c5f66c45821107c55a0370).
-- `GDNJXCKW…WWRL`, with the guard: **refused**, `TooFewIndependentPayers (101 settled payments, 101 from payers linked to the seller)`.
-- `GDNJXCKW…WWRL`, the same client without the guard: **paid**, tx
-  [`442854ad…a2cbba8`](https://stellar.expert/explorer/testnet/tx/442854ad58a953a6e78e7d1186890c2edb312f124f853d86b54555c64a2cbba8).
+  [`b617cddb…6990344`](https://stellar.expert/explorer/testnet/tx/b617cddb5633a15cbc427e978ff500e20c8795a6255bd64dadb2d5d436990344).
+- `GBRZLEGP…3RZ5`, with the guard: **refused**, `TooFewIndependentPayers (0 settled payments, …)`. The latest 1,000 USDC
+  transfers into this address all came from the address itself. In a sample from 11 and 12.12 the known facilitator had relayed
+  them, 0.0001 USDC each.
+- `GBRZLEGP…3RZ5`, the same client without the guard: **paid**, tx
+  [`c5a7f580…b0e0389`](https://stellar.expert/explorer/testnet/tx/c5a7f58080dd796f259b51b556ab647fc787f488d8111f48e610b0f6db0e0389).
 
 The hook runs inside the agent's own program, so whoever can change that program can remove it. The policy contract in the next
 section cannot be skipped by the agent. The hook works with any `G…` account today; the contract needs a smart account.
@@ -116,8 +115,7 @@ What happened when the agent's key tried to pay from that wallet on 24.12.2026 (
 
 - `GBIX2M7H…OAFI`, paid by strangers: **paid** 0.0080000, tx
   [`16797ca2…4429f`](https://stellar.expert/explorer/testnet/tx/16797ca283a87cfb74709e4ec3fb425091a2af6a2de1f8fed11a44a127d4429f).
-- `GDNJXCKW…WWRL`, no independent payer among the 101 payments the registry counts (see the correction at the top): **refused**,
-  `TooFewIndependentPayers`.
+- a listed seller for which the registry counted no independent payer: **refused**, `TooFewIndependentPayers`.
 - an address the registry has never checked: **refused**, `SellerNotChecked`.
 
 A refused payment has no transaction to link to, because the network turns it down before it reaches the ledger. But you
@@ -125,7 +123,7 @@ can ask the deployed policy yourself. The live page does it for every seller you
 is sent):
 
 ```sh
-python3 gate.py --seller GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL   # refused: TooFewIndependentPayers
+python3 gate.py --seller GCB5WZT5VCBBATGMQMTB6TLUXD6KQC6N5ITRWK3CCP4J3YOCE45FA2GO   # refused: TooFewIndependentPayers
 python3 gate.py --seller GBIX2M7HNL2G2VYU5KZ446OSN55ZWHS3WBEUP4JTLS6R34VXIGTDOAFI   # would pay
 ```
 
@@ -137,7 +135,7 @@ stellar contract invoke --network testnet --send no \
   --id CC6LIQWGJB2LBRSBKDSUAA4L24FHT5RY4GY5BXZ6ZFCENZEM4GS2P6H7 \
   --source-account GDS4X4DA7ZHCSJ7AGV636DIQJFZAQALMTNYOUS3KZCFONDD5EJ45QBDS -- \
   would_pay --context_rule_id 0 --smart_account CDZPQMDJKHB6OJ7L4TGMKHJM4YKZ7UQVKVS2F2PFDBFHYJIHQHCN54M5 \
-  --seller GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL
+  --seller GCB5WZT5VCBBATGMQMTB6TLUXD6KQC6N5ITRWK3CCP4J3YOCE45FA2GO
 ```
 
 A GitHub Action (`.github/workflows/publish.yml`) runs once a day: `onchain.py` checks the listed sellers on mainnet and
@@ -170,7 +168,7 @@ Others check a seller before paying it too. We read these on 26.12.2026:
 
 - [TWZRD](https://github.com/twzrd-sol/twzrd-trust) refuses sellers it has flagged for wash trading. It scores sellers on Solana and Base.
 - [Arrived](https://github.com/romudille-bit/arrived), in this hackathon, buys from a seller once and records on Stellar whether
-  the answer came. Its purchase from `GDNJXCKW…WWRL` was delivered.
+  the answer came.
 - [Seamark](https://github.com/gmcryptolabs/seamark), in this hackathon, refuses a payee that nobody you trust has vouched for.
 
 On Stellar we found no other project that looks at who a seller's payers are. An agent can combine these checks.
@@ -239,24 +237,24 @@ Paste an address into the live page, open `?seller=G…`, or run:
 python3 seller.py --network stellar:pubnet --address GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 ```
 
-It reads the account's own operations, newest first, keeps the USDC transfers whose fee a known facilitator paid, and
+It reads the account's own operations, newest first, keeps the USDC transfers whose fee a third account paid (not the payer, not the seller), and
 asks Horizon who created each payer. Every payer gets one of three answers: `linked` (the seller created it, it
 created the seller, or one account created both), `not_linked`, or `not_known`. A contract wallet is always `not_known`,
 because Horizon does not show its creator. The address does not have to be in the Bazaar.
 
-Four of the ten listed sellers, 23.12.2026:
+Five of the ten listed sellers, 26.12.2026:
 
-- `GDNJXCKW…WWRL`: 101 payments, all from one account that the seller created itself. Another 653 transfers had their fee
-  paid by an account that is not a known facilitator (see [Who paid the fee](#who-paid-the-fee-sponsors-the-tracker-does-not-list)),
-  and most of those come from payers with no link to the seller.
-- `GBIX2M7H…OAFI`: 330 payments; 322 from three payers with no link to the seller, 8 from one it created.
-- `GB7THTEV…2GM2`: 20 payments; 15 from two payers with no link, 5 from an account with the same creator.
-- `GAROVY3K…MOIV`: no payment settled by the known facilitator, 9 transfers through an unknown fee sponsor.
+- `GDNJXCKW…WWRL`: 766 payments; 396 from 14 payers with no link to the seller, 370 from one it created. 665 of them went
+  through the seller's own relay (see [Who paid the fee](#who-paid-the-fee-sponsors-the-tracker-does-not-list)).
+- `GBIX2M7H…OAFI`: 367 payments; 355 from four payers with no link, 12 from one it created.
+- `GB7THTEV…2GM2`: 22 payments; 15 from two payers with no link, 7 from an account with the same creator.
+- `GAROVY3K…MOIV`: 12 payments; 7 from two payers with no link, 5 from linked ones.
+- `GCB5WZT5…A2GO`: nobody has paid it yet.
 
 The link check looks one step back. If a seller creates an account that creates the payer, the payer comes out as
 `not_linked`. That happens: for MPP Router (`GDK3AVW3…DXXB`, not in the Bazaar) we read its latest 760 USDC payments,
-25.09 to 14.12.2026. One account created both the seller and `GB5LCXFT…3XEE`, which paid the fee of all 760, so
-`seller.py` shows them as `other_sponsor` and settles none. By creators alone, 6 of the payments come from a payer with
+25.09 to 14.12.2026. One account created both the seller and `GB5LCXFT…3XEE`, which paid the fee of all 760.
+By creators, 6 of the payments come from a payer with
 the seller's own creator, and 105 more from an account that this payer created, a link two steps away that the check
 does not see.
 
@@ -318,7 +316,8 @@ on 13.08.2026 by its busiest payer, `GBA2DDJ4…Y6O4`, and that payer was create
 3 XLM. So the largest unlisted sponsor is the seller's own relay, and its traffic stays out of the x402 numbers.
 
 A relay run by the seller does not make its payers fake. We checked them on 26.12.2026: of 665 transfers through it, 269 came
-from `GBA2DDJ4…Y6O4` and 396 from 14 payers with no link to the seller. The numbers above and below leave those 396 out.
+from `GBA2DDJ4…Y6O4` and 396 from 14 payers with no link to the seller. The seller check counts all of them. The daily x402
+history below counts only the known facilitator's transfers, so it leaves them out.
 
 The next section runs the same check on the x402 history itself.
 
@@ -527,7 +526,7 @@ registry. `test_onchain.py` also compares the record's fields and the batch limi
 `test_guard.mjs` checks the hook on the same saved contract answers and on made-up Horizon pages, and compares its decisions with
 the deployed policy's own.
 
-Status on 26.12.2026: all thirteen Python test files and `test_guard.mjs` pass, and 334/334 mutants are caught. They run on GitHub on every
+Status on 26.12.2026: all thirteen Python test files and `test_guard.mjs` pass, and 342/342 mutants are caught. They run on GitHub on every
 push (`.github/workflows/tests.yml`), the contract tests whenever `contracts/` changes (`contracts.yml`), and the testnet purchase above
 weekly and whenever the hook changes (`guard-demo.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
@@ -535,13 +534,16 @@ numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.06
 
 ## Status and limits
 
+- «2 independent payers» is a low bar: three accounts (`GCEOU7BS…KX7C`, `GCKTH26V…BU2L`, `GBCVQCNF…SLNJ`) pay most of the listed
+  sellers, so most pass. The owner can ask for more: with 5, `GBIX2M7H…OAFI` (4 payers) would be refused and
+  `GDNJXCKW…WWRL` (14) would pass. A new honest seller nobody has paid yet is refused at any setting above 0.
 - The live part reads the latest transactions only (30 by default, up to 100 with `?limit=100`). The history is as
   fresh as the daily Action's last run (on the `data` branch; `main` keeps the 17.12 copy as a fallback).
 - The history counts only the listed sellers, so x402 sellers missing from the Bazaar are not in it. Their payments
   still appear in the live part, labelled `relay`.
 - It counts as x402 only what a known facilitator relayed. `feepayers.py` shows what else reaches the listed sellers:
   on 20.12.2026 three unlisted fee sponsors had paid for 669 transfers, against 518 by the known one, and the
-  largest of them (645) turned out to be the seller's own setup.
+  largest of them (645) turned out to be the seller's own relay. The seller check counts these payments, the history does not.
 - A payer linked to its seller by account creation is still counted as x402 in the history and on the page;
   `links.py` gives the independent count next to it (395 of 511 on 20.12.2026).
 - One smart account has paid a listed seller so far. `wallets.py` recognises OpenZeppelin-style accounts; any other

@@ -18,7 +18,7 @@ const NETWORK = "stellar:testnet";
 const XLM = Asset.native().contractId(Networks.TESTNET);
 const SELLERS = {
   "/paid-by-others": "GBIX2M7HNL2G2VYU5KZ446OSN55ZWHS3WBEUP4JTLS6R34VXIGTDOAFI",
-  "/few-payers": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+  "/pays-itself": "GBRZLEGPRTI3UGG7TJLIUQ7QHGWULXGD7FN7CWYU4374WUQ5FWPG3RZ5",
 };
 
 // two paid endpoints, 0.01 test XLM each
@@ -37,8 +37,14 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 // the agent: a new testnet key every run
 const agent = Keypair.random();
-const funded = await fetch(`https://friendbot.stellar.org/?addr=${agent.publicKey()}`, { signal: AbortSignal.timeout(60000) });
+const friendbot = (address) => fetch(`https://friendbot.stellar.org/?addr=${address}`, { signal: AbortSignal.timeout(60000) });
+const funded = await friendbot(agent.publicKey());
 if (!funded.ok) throw new Error(`friendbot answered ${funded.status}`);
+// XLM cannot be sent to an account testnet does not have, and a testnet reset removes them all. 400 = it is already there.
+for (const seller of Object.values(SELLERS)) {
+  const made = await friendbot(seller);
+  if (!made.ok && made.status !== 400) throw new Error(`friendbot answered ${made.status} for ${seller}`);
+}
 console.log(`agent ${agent.publicKey()} (testnet)`);
 
 function agentClient() {
@@ -73,8 +79,8 @@ async function buy(label, client, path, tries = 3) {
 
 const got = [
   await buy("with the guard   ", guarded, "/paid-by-others"),
-  await buy("with the guard   ", guarded, "/few-payers"),
-  await buy("without the guard", agentClient(), "/few-payers"), // the control: nothing else stops this payment
+  await buy("with the guard   ", guarded, "/pays-itself"),
+  await buy("without the guard", agentClient(), "/pays-itself"), // the control: nothing else stops this payment
 ];
 server.close();
 process.exitCode = got.join() === "paid,refused,paid" ? 0 : 1;
