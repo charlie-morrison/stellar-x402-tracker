@@ -11,7 +11,16 @@ lets a wallet act on it:
    contract on the agent's smart account, which the agent cannot skip
    ([A wallet that checks the seller first](#a-wallet-that-checks-the-seller-first)).
 
-[Demo video](https://charliemorrison.dev/stellar-x402-tracker/demo.mp4), 1:44, with a synthetic voice (ElevenLabs).
+[Demo video](https://charliemorrison.dev/stellar-x402-tracker/demo.mp4), 1:44, with a synthetic voice (ElevenLabs). It was recorded
+before the correction below.
+
+> **Correction, 26.12.2026.** Until today this page presented `GDNJXCKW…WWRL` as a seller that only pays itself. That was
+> wrong. The check counts a payment only when a known facilitator paid its fee. For this seller that is 101 payments, all from an
+> account it created. Another 665 went through a relay that its own accounts set up, and the check left them out. With them the
+> seller has 766 payments: 370 from its own account, and 396 (3.9110000 of 4.4480000 USDC) from 14 payers with no link found.
+> Three of those 14 also pay `GBIX2M7H…OAFI`, the seller that passes. So the refusals of `GDNJXCKW…WWRL` below show how the
+> contracts and the client hook work. They are not a finding about this seller. Next we will count payers whichever
+> third account paid the fee, and pick another example.
 
 ```sh
 python3 gate.py --seller GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL   # would the wallet pay? (no key needed)
@@ -107,7 +116,8 @@ What happened when the agent's key tried to pay from that wallet on 24.12.2026 (
 
 - `GBIX2M7H…OAFI`, paid by strangers: **paid** 0.0080000, tx
   [`16797ca2…4429f`](https://stellar.expert/explorer/testnet/tx/16797ca283a87cfb74709e4ec3fb425091a2af6a2de1f8fed11a44a127d4429f).
-- `GDNJXCKW…WWRL`, 101 payments, all from an account it created itself: **refused**, `TooFewIndependentPayers`.
+- `GDNJXCKW…WWRL`, no independent payer among the 101 payments the registry counts (see the correction at the top): **refused**,
+  `TooFewIndependentPayers`.
 - an address the registry has never checked: **refused**, `SellerNotChecked`.
 
 A refused payment has no transaction to link to, because the network turns it down before it reaches the ledger. But you
@@ -155,6 +165,15 @@ Dune's agentic payments table covers x402 on Base, Polygon and Solana and MPP on
 another entry in the same hackathon, counts more than this tracker does: it also covers sellers outside the Bazaar and
 relayers this tracker does not list, and it has found 45 MPP channels on mainnet since April (its site, 24.12.2026). What
 this tracker adds is the question behind the count: are the payers independent of the seller?
+
+Others check a seller before paying it too. We read these on 26.12.2026:
+
+- [TWZRD](https://github.com/twzrd-sol/twzrd-trust) refuses sellers it has flagged for wash trading. It scores sellers on Solana and Base.
+- [Arrived](https://github.com/romudille-bit/arrived), in this hackathon, buys from a seller once and records on Stellar whether
+  the answer came. Its purchase from `GDNJXCKW…WWRL` was delivered.
+- [Seamark](https://github.com/gmcryptolabs/seamark), in this hackathon, refuses a payee that nobody you trust has vouched for.
+
+On Stellar we found no other project that looks at who a seller's payers are. An agent can combine these checks.
 
 ## On-chain references
 
@@ -228,7 +247,8 @@ because Horizon does not show its creator. The address does not have to be in th
 Four of the ten listed sellers, 23.12.2026:
 
 - `GDNJXCKW…WWRL`: 101 payments, all from one account that the seller created itself. Another 653 transfers had their fee
-  paid by an account that is not a known facilitator (see [Who paid the fee](#who-paid-the-fee-sponsors-the-tracker-does-not-list)).
+  paid by an account that is not a known facilitator (see [Who paid the fee](#who-paid-the-fee-sponsors-the-tracker-does-not-list)),
+  and most of those come from payers with no link to the seller.
 - `GBIX2M7H…OAFI`: 330 payments; 322 from three payers with no link to the seller, 8 from one it created.
 - `GB7THTEV…2GM2`: 20 payments; 15 from two payers with no link, 5 from an account with the same creator.
 - `GAROVY3K…MOIV`: no payment settled by the known facilitator, 9 transfers through an unknown fee sponsor.
@@ -295,7 +315,11 @@ Measured 20.12.2026 (all 10 listed sellers, 16 requests): 1,190 USDC transfers i
 but it is not a third-party facilitator. Stellar records who created every account: `GD6ZLGJJ…ZZSD` was created
 on 13.08.2026 by its busiest payer, `GBA2DDJ4…Y6O4`, and that payer was created on 08.07.2026 by the seller itself,
 `GDNJXCKW…WWRL`. Four minutes after `GD6ZLGJJ…ZZSD` appeared, the seller's own creator `GBN6I2F3…J7XS` sent it
-3 XLM. So the largest unlisted sponsor is the seller's own setup, and its traffic stays out of the x402 numbers.
+3 XLM. So the largest unlisted sponsor is the seller's own relay, and its traffic stays out of the x402 numbers.
+
+A relay run by the seller does not make its payers fake. We checked them on 26.12.2026: of 665 transfers through it, 269 came
+from `GBA2DDJ4…Y6O4` and 396 from 14 payers with no link to the seller. The numbers above and below leave those 396 out.
+
 The next section runs the same check on the x402 history itself.
 
 ## Payers linked to their seller

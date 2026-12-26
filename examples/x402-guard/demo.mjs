@@ -18,7 +18,7 @@ const NETWORK = "stellar:testnet";
 const XLM = Asset.native().contractId(Networks.TESTNET);
 const SELLERS = {
   "/paid-by-others": "GBIX2M7HNL2G2VYU5KZ446OSN55ZWHS3WBEUP4JTLS6R34VXIGTDOAFI",
-  "/pays-itself": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
+  "/few-payers": "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL",
 };
 
 // two paid endpoints, 0.01 test XLM each
@@ -73,8 +73,8 @@ async function buy(label, client, path, tries = 3) {
 
 const got = [
   await buy("with the guard   ", guarded, "/paid-by-others"),
-  await buy("with the guard   ", guarded, "/pays-itself"),
-  await buy("without the guard", agentClient(), "/pays-itself"), // the control: nothing else stops this payment
+  await buy("with the guard   ", guarded, "/few-payers"),
+  await buy("without the guard", agentClient(), "/few-payers"), // the control: nothing else stops this payment
 ];
 server.close();
 process.exitCode = got.join() === "paid,refused,paid" ? 0 : 1;
