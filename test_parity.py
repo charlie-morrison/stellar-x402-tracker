@@ -314,7 +314,7 @@ class ParitySeller(unittest.TestCase):
                  (t.NET, t.SELLER, t.FakeHorizon({t.SELLER: t.Paging.OPS}, t.Paging.CREATORS), 5, 40),
                  (t.NET, t.SELLER, t.FakeHorizon({t.SELLER: []}), 5, 40)]
         want = self.compare(cases)
-        self.assertEqual([w["report"]["settled"] for w in want], [2, 8, 400, 450, 0])
+        self.assertEqual([w["report"]["settled"] for w in want], [8, 8, 400, 450, 0])
 
     def test_random_sellers(self):
         rng, t = random.Random(20261223), test_seller

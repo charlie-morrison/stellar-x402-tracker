@@ -35,7 +35,7 @@
 that up on Stellar mainnet, live in your browser (<a href="demo.mp4">1:44 demo video</a>). Below the check: x402 payments with self-transfers and dust counted
 apart, and every payment to a listed seller since July 2026.</p>
 <h2>Check a seller</h2>
-<p>Paste a seller's <code>payTo</code> address to see who really pays it: how many x402 payments a known facilitator settled,
+<p>Paste a seller's <code>payTo</code> address to see who really pays it: how many payments a third account submitted for the payer, as x402 facilitators do,
 from how many payers, and whether those payers were created by the seller itself. Any mainnet account works, listed or not. Then a policy contract on
 testnet is asked whether a wallet that uses it <a href="https://github.com/charlie-morrison/stellar-x402-tracker#a-wallet-that-checks-the-seller-first">would pay this seller</a>.</p>
 <form id="check-form">
@@ -44,8 +44,6 @@ testnet is asked whether a wallet that uses it <a href="https://github.com/charl
 <button id="check-button" type="submit">Check</button>
 </form>
 <p id="check-status">Try one from the list, or an address of your own.</p>
-<p>Known limit: a payment counts only when a known facilitator paid its fee. A seller that runs its own relay, such as
-<code>GDNJXCKW…WWRL</code>, looks worse here than it is: 396 more payments to it came from 14 payers with no link to it (26.12.2026).</p>
 <div id="check-result" hidden>
 <p id="check-summary"></p>
 <p id="check-gate"></p>

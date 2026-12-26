@@ -17,6 +17,7 @@ NET = "stellar:pubnet"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SELLER = "GDNJXCKW7ZM7GEEVP674TWPU26YJNBQ2FI4ZIPRKTPTNUEJMDHFJWWRL"
 PAYER = "GBA2DDJ4KQXQCGNB7RUU5I2BK5SXROJFUNZV7EZ4XUS7RXFOXEPNY6O4"  # created by SELLER (Horizon, 20.12.2026)
+OUTSIDER = "GCEOU7BSH7RIVZXYQJUYBS76YCTNVB63XWZGT5ZNPWMJW6MUQKN2KX7C"  # paid through the seller's own relay
 S2 = "GBIX2M7HNL2G2VYU5KZ446OSN55ZWHS3WBEUP4JTLS6R34VXIGTDOAFI"
 FAC = "GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG64DYOUIWYIF3M"
 KNOWN = history.FACILITATORS[NET]
@@ -68,13 +69,16 @@ def check(h, address=SELLER, **kw):
 
 class SavedOperations(unittest.TestCase):
     def test_seller_paid_by_an_account_it_created(self):
-        r = check(FakeHorizon({SELLER: saved(SELLER)}, {PAYER: SELLER, SELLER: "GBN6I2F3"}))
-        self.assertEqual((r["transfers_in"], r["settled"], r["other_sponsor"]), (8, 2, 6))
-        self.assertEqual(r["linked"], {"payments": 2, "usdc": "0.0020000", "payers": 1})
-        self.assertEqual(r["not_linked"]["payments"], 0)
-        self.assertEqual(r["payers"], [{"payer": PAYER, "payments": 2, "usdc": "0.0020000", "state": "linked",
-                                        "first": "2026-12-16T21:45:38Z", "last": "2026-12-19T00:35:30Z",
-                                        "link": "seller_created_payer"}])
+        """Real operations: 2 payments through the known facilitator, 6 through the seller's own relay."""
+        r = check(FakeHorizon({SELLER: saved(SELLER)}, {PAYER: SELLER, OUTSIDER: "GBQXHYYF", SELLER: "GBN6I2F3"}))
+        self.assertEqual((r["transfers_in"], r["settled"], r["facilitator"], r["other_sponsor"]), (8, 8, 2, 6))
+        self.assertEqual(r["linked"], {"payments": 6, "usdc": "0.0060000", "payers": 1})
+        self.assertEqual(r["not_linked"], {"payments": 2, "usdc": "0.0350000", "payers": 1})
+        self.assertEqual(r["payers"], [{"payer": PAYER, "payments": 6, "usdc": "0.0060000", "state": "linked",
+                                        "first": "2026-12-16T21:45:38Z", "last": "2026-12-19T23:56:35Z",
+                                        "link": "seller_created_payer"},
+                                       {"payer": OUTSIDER, "payments": 2, "usdc": "0.0350000", "state": "not_linked",
+                                        "first": "2026-12-19T05:38:32Z", "last": "2026-12-19T18:01:48Z", "link": None}])
         self.assertTrue(r["complete"])
 
     def test_two_payers_one_linked(self):
@@ -96,8 +100,17 @@ class Counting(unittest.TestCase):
         self.assertEqual({k: r[k] for k in ("transfers_in", "self", "dust", "facilitator", "other_sponsor", "payer_paid",
                                             "seller_paid", "settled", "settled_usdc")},
                          {"transfers_in": 7, "self": 1, "dust": 1, "facilitator": 2, "other_sponsor": 1, "payer_paid": 1,
-                          "seller_paid": 1, "settled": 2, "settled_usdc": "0.0110000"})
-        self.assertEqual(r["payers"][0]["payments"], 2)
+                          "seller_paid": 1, "settled": 3, "settled_usdc": "0.0210000"})
+        self.assertEqual(r["payers"][0]["payments"], 3)
+
+    def test_the_relay_does_not_decide_who_is_independent(self):
+        """A seller's own relay: its own payer stays linked, and the strangers it relayed are not lost."""
+        ops = [op(5, "GOWN", SELLER), op(4, "GA", SELLER, fee="GRELAY"), op(3, "GB", SELLER, fee="GRELAY"),
+               op(2, "GOWN", SELLER, fee="GRELAY"), op(1, "GC", SELLER, fee="GC")]
+        r = check(FakeHorizon({SELLER: ops}, {"GOWN": SELLER, "GA": "GX", "GB": "GZ", "GC": "GX", SELLER: "GY"}))
+        self.assertEqual((r["facilitator"], r["other_sponsor"], r["payer_paid"], r["settled"]), (1, 3, 1, 4))
+        self.assertEqual((r["linked"]["payments"], r["not_linked"]["payments"], r["not_linked"]["payers"]), (2, 2, 2))
+        self.assertEqual([p["payer"] for p in r["payers"]], ["GOWN", "GA", "GB"])  # GC sent an ordinary transfer
 
     def test_order_times_and_totals(self):
         ops = [op(6, "GB", SELLER, at="2026-12-06T00:00:00Z"), op(5, "GC", SELLER, "2.0000000", at="2026-12-05T00:00:00Z"),

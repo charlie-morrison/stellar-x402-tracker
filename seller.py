@@ -7,8 +7,11 @@ Works for any Stellar account, listed in the Bazaar or not. Reads the account's 
 first, and sorts every successful `transfer` of Circle USDC into it:
 
   self / dust        the account paying itself / under 0.001 USDC: counted apart, as everywhere in this repo;
-  facilitator        a known facilitator paid the fee: the shape of an x402 settlement. Only these are `settled`;
-  other_sponsor, payer_paid, seller_paid    see feepayers.py: shown, never added to `settled`.
+  facilitator        a known facilitator paid the fee;
+  other_sponsor      another third account paid it. Both have the shape of an x402 settlement: the payer authorized the
+                     transfer and somebody else submitted it. Both are `settled`. Whoever runs the relay, the question
+                     here is who the payer is, and a seller's own relay does not make its payers less real;
+  payer_paid, seller_paid    see feepayers.py: ordinary transfers, shown, never added to `settled`.
 
 Then every settled payer gets one of three answers, from who created the two accounts (links.py):
 
@@ -34,6 +37,7 @@ import horizon
 import links
 
 STATES = ("linked", "not_linked", "not_known")
+SETTLED = ("facilitator", "other_sponsor")  # a third account paid the fee
 
 
 def crawl(network, seller, max_pages=5, get=horizon.get, pause=0.3):
@@ -55,7 +59,7 @@ def settled_payers(seller, rows, known):
     """Distinct payers of the settled rows, busiest first (then by address)."""
     n = {}
     for key, (fee, sender, units, _at) in unique(rows).items():
-        if counts(seller, fee, sender, units, known) == "facilitator":
+        if counts(seller, fee, sender, units, known) in SETTLED:
             n[sender] = n.get(sender, 0) + 1
     return sorted(n, key=lambda a: (-n[a], a))
 
@@ -96,7 +100,7 @@ def report(seller, rows, creators, known):
         out["transfers_in"] += 1
         kind = counts(seller, fee, sender, units, known)
         out[kind] += 1
-        if kind != "facilitator":
+        if kind not in SETTLED:
             continue
         out["settled"] += 1
         out["settled_usdc"] += units

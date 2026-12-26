@@ -279,12 +279,12 @@ export function sellerText(r) {
   const n = (c, one, many = `${one}s`) => `${c} ${c === 1 ? one : many}`;
   const span = r.complete ? "Read back to the account's first operation" : `Read the latest ${n(r.pages, "page")} of operations only`;
   let t = r.settled
-    ? `${n(r.settled, "x402 payment")} settled by the known facilitator, ${r.settled_usdc} USDC, ${r.first.slice(0, 10)} to ${r.last.slice(0, 10)}, `
+    ? `${n(r.settled, "payment")} submitted by a third account (${r.facilitator} by the known facilitator), ${r.settled_usdc} USDC, ${r.first.slice(0, 10)} to ${r.last.slice(0, 10)}, `
       + `from ${n(r.payers.length, "payer")}. ${r.linked.payments} (${r.linked.usdc} USDC) came from payers linked to the seller, `
       + `${r.not_linked.payments} (${r.not_linked.usdc} USDC) from ${n(r.not_linked.payers, "payer")} with no link found`
       + (r.not_known.payments ? `, ${r.not_known.payments} from ${n(r.not_known.payers, "payer")} that could not be checked` : "") + "."
-    : "No x402 payment settled by the known facilitator.";
-  const apart = [[r.other_sponsor, "with the fee paid by an account that is not a known facilitator"], [r.self, "from the seller to itself"],
+    : "No payment submitted by a third account, so none that looks like x402.";
+  const apart = [[r.self, "from the seller to itself"],
     [r.dust, "under 0.001 USDC"], [r.payer_paid + r.seller_paid, "sent as an ordinary transaction by the payer or the seller"]]
     .filter(([c]) => c).map(([c, what]) => `${c} ${what}`);
   if (apart.length) t += ` Other USDC transfers in, not counted: ${apart.join("; ")}.`;

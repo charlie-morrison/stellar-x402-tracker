@@ -11,6 +11,7 @@ export const FACILITATORS = {
   "stellar:testnet": new Set(["GC6CSXBV4C6RL3HEDTW57KXYXSSXKAWKGYDEOSATXM3XNKXSR2VRYN3K",
     "GC5OLUZ4WANPN6VT7YGTK2SRMZG762KOVKJXHWIO4K57UBASO2FMNRET"]) };
 export const KINDS = ["facilitator", "other_sponsor", "payer_paid", "seller_paid"];
+const SETTLED = new Set(["facilitator", "other_sponsor"]); // a third account paid the fee
 export const STATES = ["linked", "not_linked", "not_known"];
 const PAGE = 200;
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -64,7 +65,7 @@ function counts(seller, r, known) {
 
 export function settledPayers(seller, rows, known) {
   const n = new Map();
-  for (const r of unique(rows)) if (counts(seller, r, known) === "facilitator") n.set(r.sender, (n.get(r.sender) || 0) + 1);
+  for (const r of unique(rows)) if (SETTLED.has(counts(seller, r, known))) n.set(r.sender, (n.get(r.sender) || 0) + 1);
   return [...n.keys()].sort((a, b) => n.get(b) - n.get(a) || cmp(a, b));
 }
 
@@ -93,7 +94,7 @@ export function report(seller, rows, creators, known) {
     out.transfers_in += 1;
     const kind = counts(seller, r, known);
     out[kind] += 1;
-    if (kind !== "facilitator") continue;
+    if (!SETTLED.has(kind)) continue;
     out.settled += 1;
     out.settled_usdc += r.units;
     if (out.first === null || r.at < out.first) out.first = r.at;
