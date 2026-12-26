@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / archive.py / feepayers.py / links.py /
-wallets.py / seller.py / onchain.py / gate.py / docs/tracker.mjs / docs/mpp.mjs / docs/seller.mjs / docs/gate.mjs one way at a time on a
-temp copy; that module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
+wallets.py / seller.py / onchain.py / gate.py / docs/tracker.mjs / docs/mpp.mjs / docs/seller.mjs / docs/gate.mjs / docs/guard.mjs one way at a
+time on a temp copy; that module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
 Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails.
 `python3 mutants.py archive` runs only the mutants whose name contains "archive" (the control still runs every test);
 `--jobs 4` runs four at a time, each in its own copy."""
@@ -328,6 +328,33 @@ MUTANTS = [
     ("js-gate: name not padded", "docs/gate.mjs", "...new Array((4 - (name.length % 4)) % 4).fill(0),", ""),
     ("js-gate: name padded to a full word more", "docs/gate.mjs", "(4 - (name.length % 4)) % 4)", "4 - (name.length % 4))"),
     ("js-gate: the wallet asked about itself", "docs/gate.mjs", '"would_pay", [RULE, WALLET, seller]', '"would_pay", [RULE, WALLET, WALLET]'),
+    ("guard: no check passes", "docs/guard.mjs", 'if (!check) return "SellerNotChecked";', 'if (!check) return null;'),
+    ("guard: age limit exclusive", "docs/guard.mjs", "Number(check.checked_at) <= maxAgeSecs)", "Number(check.checked_at) < maxAgeSecs)"),
+    ("guard: missing time passes", "docs/guard.mjs", "if (!(nowSecs - Number(check.checked_at) <= maxAgeSecs))", "if (nowSecs - Number(check.checked_at) > maxAgeSecs)"),
+    ("guard: missing payers pass", "docs/guard.mjs", "if (!(Number(check.independent_payers) >= minIndependentPayers))", "if (Number(check.independent_payers) < minIndependentPayers)"),
+    ("guard: one payer more", "docs/guard.mjs", "Number(check.independent_payers) >= minIndependentPayers", "Number(check.independent_payers) > minIndependentPayers"),
+    ("guard: linked payers count", "docs/guard.mjs", "independent_payers: r.not_linked.payers", "independent_payers: r.not_linked.payers + r.linked.payers"),
+    ("guard: unknown payers count", "docs/guard.mjs", "independent_payers: r.not_linked.payers", "independent_payers: r.not_linked.payers + r.not_known.payers"),
+    ("guard: contract payee sent to Horizon", "docs/guard.mjs", "if (!seller.validAccount(address)) return null;", ""),
+    ("guard: record of the payment's network", "docs/guard.mjs", "seller.check(MAINNET, address, getJSON)", 'seller.check("stellar:testnet", address, getJSON)'),
+    ("guard: registry always asked", "docs/guard.mjs", '["registry", registry, () =>', '["registry", true, () =>'),
+    ("guard: live always asked", "docs/guard.mjs", '["live", live, () =>', '["live", true, () =>'),
+    ("guard: no answer pays", "docs/guard.mjs", "last ??= out(source, null, `NoAnswer: ${String(e?.message ?? e).slice(0, 200)}`);", "last ??= out(source, null, null);"),
+    ("guard: a failure hides the old answer", "docs/guard.mjs", "last ??= out(", "last = out("),
+    ("guard: every refusal read again", "docs/guard.mjs", 'if (last.pay || last.reason === "TooFewIndependentPayers") return last;', "if (last.pay) return last;"),
+    ("guard: first answer is final", "docs/guard.mjs", 'if (last.pay || last.reason === "TooFewIndependentPayers") return last;', "return last;"),
+    ("guard: both sources off allowed", "docs/guard.mjs", "if (!registry && !live) throw", "if (false) throw"),
+    ("guard: limits of 0 allowed", "docs/guard.mjs", "if (!Number.isInteger(n) || n < 1)", "if (!Number.isInteger(n))"),
+    ("guard: limits not checked when made", "docs/guard.mjs", "  valid(opts); // a bad number", "  // a bad number"),
+    ("guard: other networks pass", "docs/guard.mjs", 'otherNetworks = "refuse", cacheSecs', 'otherNetworks = "allow", cacheSecs'),
+    ("guard: typo in otherNetworks accepted", "docs/guard.mjs", 'if (!["refuse", "allow"].includes(otherNetworks)) throw', "if (false) throw"),
+    ("guard: every network judged", "docs/guard.mjs", "if (!networks.includes(network)) {", "if (false) {"),
+    ("guard: refusal not passed on", "docs/guard.mjs", "return d.pay ? undefined : { abort: true, reason: explain(d) };", "return undefined;"),
+    ("guard: kept forever", "docs/guard.mjs", "if (!d || now() - d.at >= cacheSecs) {", "if (!d) {"),
+    ("guard: kept a second too long", "docs/guard.mjs", "now() - d.at >= cacheSecs", "now() - d.at > cacheSecs"),
+    ("guard: nothing kept", "docs/guard.mjs", "if (d.check) kept.set(payTo, d);", ""),
+    ("guard: a missing answer kept", "docs/guard.mjs", "if (d.check) kept.set(payTo, d);", "kept.set(payTo, d);"),
+    ("guard: one answer for all sellers", "docs/guard.mjs", "let d = kept.get(payTo);", "let d = [...kept.values()][0];"),
 ]
 
 
@@ -337,7 +364,7 @@ TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "ba
          "archive.py": "test_archive.py", "feepayers.py": "test_feepayers.py", "links.py": "test_links.py",
          "wallets.py": "test_wallets.py", "seller.py": "test_seller.py", "docs/seller.mjs": "test_parity.py",
          "onchain.py": "test_onchain.py", "gate.py": "test_gate.py",
-         "docs/gate.mjs": "test_parity.py"}
+         "docs/gate.mjs": "test_parity.py", "docs/guard.mjs": "test_guard.mjs"}
 
 
 # No .pyc files: Python trusts one when the source's size and its mtime in whole seconds match. A mutant that keeps the
@@ -346,7 +373,8 @@ ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
 
 def run(root, src):
-    return subprocess.run([sys.executable, str(root / TESTS[src])], capture_output=True, text=True,
+    runner = ["node", "--test"] if TESTS[src].endswith(".mjs") else [sys.executable]
+    return subprocess.run([*runner, str(root / TESTS[src])], capture_output=True, text=True,
                           timeout=120, env=ENV).returncode == 0
 
 
@@ -354,7 +382,7 @@ FILES = ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_hor
          "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py", "scval.py", "mpp.py", "test_mpp.py",
          "archive.py", "test_archive.py", "feepayers.py", "test_feepayers.py", "links.py", "test_links.py",
          "wallets.py", "test_wallets.py", "seller.py", "test_seller.py", "onchain.py", "test_onchain.py",
-         "gate.py", "test_gate.py", "README.md")
+         "gate.py", "test_gate.py", "test_guard.mjs", "README.md")
 CONTRACT_FILES = ("seller-check/src/lib.rs", "seller-registry/src/lib.rs",  # compared by test_onchain.py
                   "seller-policy/src/lib.rs")  # and by test_gate.py
 
@@ -364,7 +392,7 @@ def copy_to(root):
     for f in FILES:
         shutil.copy(HERE / f, root / f)
     (root / "docs").mkdir()
-    for f in ("tracker.mjs", "mpp.mjs", "seller.mjs", "gate.mjs"):
+    for f in ("tracker.mjs", "mpp.mjs", "seller.mjs", "gate.mjs", "guard.mjs"):
         shutil.copy(HERE / "docs" / f, root / "docs" / f)
     for f in CONTRACT_FILES:
         (root / "contracts" / f).parent.mkdir(parents=True)

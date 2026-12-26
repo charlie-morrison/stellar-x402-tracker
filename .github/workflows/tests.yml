@@ -20,6 +20,7 @@ jobs:
           persist-credentials: false
       - run: |
           for t in test_*.py; do echo "== $t"; python3 "$t"; done
+      - run: node --test test_guard.mjs
   mutants:
     runs-on: ubuntu-latest
     timeout-minutes: 20

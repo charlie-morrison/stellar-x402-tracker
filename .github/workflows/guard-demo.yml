@@ -1,0 +1,30 @@
+# A real x402 purchase on testnet through the guard: one seller gets paid, one is refused (examples/x402-guard).
+# No secrets: the agent's key is made for the run and funded by friendbot. Packages come from the lockfile, without install scripts.
+name: guard-demo
+
+on:
+  push:
+    branches-ignore: [data]
+    paths: ["examples/**", "docs/guard.mjs", "docs/gate.mjs", "docs/seller.mjs", "docs/mpp.mjs", ".github/workflows/guard-demo.yml"]
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: examples/x402-guard
+      - run: node demo.mjs
+        working-directory: examples/x402-guard

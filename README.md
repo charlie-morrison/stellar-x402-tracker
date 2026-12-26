@@ -7,8 +7,9 @@ lets a wallet act on it:
 1. **Check** a seller: how many payments a known facilitator settled, from how many payers, and which payers are linked
    to the seller. `seller.py`, or the form on the [live page](https://charliemorrison.dev/stellar-x402-tracker/).
 2. **Publish** the result: a registry contract on testnet holds the checks of listed mainnet sellers, renewed daily.
-3. **Refuse** to pay: a policy contract lets an agent's smart account pay only sellers that pass.
-   See [A wallet that checks the seller first](#a-wallet-that-checks-the-seller-first).
+3. **Refuse** to pay, in one of two places: [one line in the agent's x402 client](#one-line-in-an-x402-client), or a policy
+   contract on the agent's smart account, which the agent cannot skip
+   ([A wallet that checks the seller first](#a-wallet-that-checks-the-seller-first)).
 
 [Demo video](https://charliemorrison.dev/stellar-x402-tracker/demo.mp4), 1:44, with a synthetic voice (ElevenLabs).
 
@@ -33,6 +34,7 @@ The raw count always sits next to the clean count, and testnet is never added to
 - **Anyone about to pay, list or fund an x402 seller on Stellar.** "300 payments" can mean 300 purchases or a seller
   testing its own endpoint. [Check a seller](#check-one-seller) shows which one it is, for any address.
 - **Sellers** who want a link that shows real buyers: `https://charliemorrison.dev/stellar-x402-tracker/?seller=G…`.
+- **Developers of an x402 agent:** add [one line](#one-line-in-an-x402-client) and it stops paying sellers that pay themselves.
 - **People who give an agent a wallet:** let it [pay only sellers that strangers already pay](#a-wallet-that-checks-the-seller-first),
   and see [whether it has a spending limit](#smart-account-payers-is-there-a-limit-on-the-wallet).
 - **Ecosystem teams and analysts** who need a daily x402 and MPP count that leaves out self-payments, as JSON on the
@@ -41,6 +43,45 @@ The raw count always sits next to the clean count, and testnet is never added to
 **Live page:** https://charliemorrison.dev/stellar-x402-tracker/ checks one seller on request and shows the same numbers for the fee account's
 latest transactions, read from public Horizon in your browser (no server, no key). Every row links to its
 transaction on stellar.expert, so each payment can be checked.
+
+## One line in an x402 client
+
+The official client (`@x402/core` 2.x) runs a hook before it signs a payment. `docs/guard.mjs` is such a hook:
+
+```sh
+npm install github:charlie-morrison/stellar-x402-tracker   # no dependencies, not on npm
+```
+
+```js
+import { sellerGuard } from "stellar-seller-guard";
+
+client.onBeforePaymentCreation(sellerGuard({ minIndependentPayers: 2 }));
+```
+
+Before each payment it asks who already pays that seller on mainnet, and stops the payment when fewer than
+`minIndependentPayers` payers are independent of the seller. It asks the registry contract below first (one read-only call). A seller the
+registry does not have, or has only an old check of, is read live from Horizon, which took 4 to 17 seconds when we tried
+it; the answer is kept for an hour. `registry: false` always reads Horizon, so you do not have to trust our registry. If neither
+source answers, it does not pay. It has TypeScript types and needs no key.
+
+[`examples/x402-guard`](examples/x402-guard) is a full run on testnet with the official client, server middleware and the public
+x402.org facilitator. It makes its own key, so it needs no setup:
+
+```sh
+cd examples/x402-guard && npm ci --ignore-scripts && node demo.mjs   # Node 22.12+
+```
+
+One run, 26.12.2026, 0.01 test XLM a payment, against the addresses of two real mainnet sellers:
+
+- `GBIX2M7H…OAFI`, with the guard: **paid**, tx
+  [`c86c7fa0…55a0370`](https://stellar.expert/explorer/testnet/tx/c86c7fa005a09c75b117b1c9619a5dc721c59ce3f8c5f66c45821107c55a0370).
+- `GDNJXCKW…WWRL`, with the guard: **refused**, `TooFewIndependentPayers (101 settled payments, 101 from payers linked to the seller)`.
+- `GDNJXCKW…WWRL`, the same client without the guard: **paid**, tx
+  [`442854ad…a2cbba8`](https://stellar.expert/explorer/testnet/tx/442854ad58a953a6e78e7d1186890c2edb312f124f853d86b54555c64a2cbba8).
+
+The hook runs inside the agent's own program, so whoever can change that program can remove it. The policy contract in the next
+section cannot be skipped by the agent. The hook works with any `G…` account today; the contract needs a smart account.
+Payments on other networks are refused, because this check knows nothing about them; `otherNetworks: "allow"` lets them through.
 
 ## A wallet that checks the seller first
 
@@ -425,6 +466,8 @@ testnet archive held 2,170 channels and 1,293 payments by then, with one recipie
   and sends nothing. `contracts/` has the contracts (Rust, soroban-sdk) and `contracts/demo/demo.mjs`, the payment demo.
 - `gate.py` asks the deployed policy whether the demo wallet would pay a seller; `docs/gate.mjs` is its browser port,
   compared with it by `test_parity.py` on answers the contracts really gave.
+- `docs/guard.mjs` is the x402 client hook (see [above](#one-line-in-an-x402-client)). It reads the registry through `docs/gate.mjs` and
+  Horizon through `docs/seller.mjs`, and applies the contract's three rules with your own numbers.
 - `seller.py` checks one seller on request (see above) with the rules of `feepayers.py` and `links.py`.
   `docs/seller.mjs` is its browser port, compared with it by `test_parity.py` on saved and random operations.
 - `wallets.py` reads the signing rules of contract payers (see above) and changes none of the x402 numbers.
@@ -445,7 +488,7 @@ python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
 python3 test_history.py && python3 test_feepayers.py && python3 test_links.py
 python3 test_mpp.py && python3 test_archive.py && python3 test_wallets.py
 python3 test_seller.py && python3 test_onchain.py && python3 test_gate.py
-python3 test_parity.py   # needs Node 18+
+python3 test_parity.py && node --test test_guard.mjs   # need Node 18+
 python3 mutants.py --jobs 4
 (cd contracts && cargo test --workspace --locked)   # Rust 1.100.1
 ```
@@ -457,8 +500,12 @@ fail a test.
 Of the 18 contract tests, 11 put the policy on a real OpenZeppelin account and have it pay and refuse; 7 cover the
 registry. `test_onchain.py` also compares the record's fields and the batch limit with the contracts' source.
 
-Status on 25.12.2026: all thirteen Python test files pass and 307/307 mutants are caught. They run on GitHub on every
-push (`.github/workflows/tests.yml`), and the contract tests whenever `contracts/` changes (`contracts.yml`).
+`test_guard.mjs` checks the hook on the same saved contract answers and on made-up Horizon pages, and compares its decisions with
+the deployed policy's own.
+
+Status on 26.12.2026: all thirteen Python test files and `test_guard.mjs` pass, and 334/334 mutants are caught. They run on GitHub on every
+push (`.github/workflows/tests.yml`), the contract tests whenever `contracts/` changes (`contracts.yml`), and the testnet purchase above
+weekly and whenever the hook changes (`guard-demo.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
 numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.0684732 USDC).
 

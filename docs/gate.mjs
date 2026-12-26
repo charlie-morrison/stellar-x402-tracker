@@ -37,7 +37,7 @@ export function callXdr(contract, fn, args = []) {
   return btoa(String.fromCharCode(...bytes));
 }
 
-async function simulate(call, contract, fn, args) {
+export async function simulate(call, contract, fn, args) {
   const res = await call("simulateTransaction", { transaction: callXdr(contract, fn, args) });
   if (res.error !== undefined) throw Object.assign(new Error(res.error), { refused: true });
   return decode(res.results[0].xdr);

@@ -1,0 +1,11 @@
+{
+  "name": "stellar-seller-guard",
+  "version": "0.1.0",
+  "description": "Payment guard for x402 clients: refuse Stellar sellers whose payers are not independent of them",
+  "type": "module",
+  "exports": { ".": { "types": "./docs/guard.d.ts", "default": "./docs/guard.mjs" } },
+  "files": ["docs/*.mjs", "docs/*.d.ts"],
+  "engines": { "node": ">=18" },
+  "repository": "github:charlie-morrison/stellar-x402-tracker",
+  "license": "MIT"
+}
