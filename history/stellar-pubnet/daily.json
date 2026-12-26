@@ -1513,5 +1513,20 @@
   "payers": 2,
   "payees": 1,
   "contract_payers": 0
+ },
+ "2026-12-26": {
+  "network": "stellar:pubnet",
+  "raw": 3,
+  "self": 0,
+  "dust": 0,
+  "x402": 3,
+  "relay": 0,
+  "clean": 3,
+  "clean_volume": "0.0050000",
+  "x402_volume": "0.0050000",
+  "relay_volume": "0.0000000",
+  "payers": 1,
+  "payees": 2,
+  "contract_payers": 0
  }
 }

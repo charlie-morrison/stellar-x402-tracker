@@ -8,30 +8,38 @@
    "payments": 1,
    "volume_base_units": 833
   },
+  "CCNOV6XVI2O5BSTA3232GIRUQULDEBV7IWGKM6QKI6II5OIIQTU24JJN": {
+   "payments": 1,
+   "volume_base_units": 72100
+  },
   "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV": {
    "payments": 1,
    "volume_base_units": 437
   },
   "USDC": {
-   "payments": 4,
-   "volume": "0.0002546"
+   "payments": 8,
+   "volume": "0.0219679"
+  },
+  "XLM": {
+   "payments": 1,
+   "volume": "0.0003712"
   }
  },
- "channels_opened": 10,
- "channels_settled": 7,
+ "channels_opened": 23,
+ "channels_settled": 13,
  "first_open": "2026-12-23T15:11:13Z",
  "funders": 2,
  "gaps": 0,
- "last_payment": "2026-12-23T18:51:10Z",
+ "last_payment": "2026-12-25T21:25:16Z",
  "ledgers_scanned": [
   [
    65961337,
-   66181762
+   66198367
   ]
  ],
  "network": "stellar:pubnet",
- "payments": 7,
+ "payments": 13,
  "recipients": 1,
- "updated": "2026-12-25T12:04:20Z",
+ "updated": "2026-12-26T11:08:22Z",
  "withdraw_unmatched": 0
 }
