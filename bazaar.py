@@ -75,10 +75,18 @@ def render(network, payees, total, when):
     return "\n".join(lines) + "\n"
 
 
-def get(url, timeout=60):
+def get(url, tries=3, timeout=60, wait=2):
+    """GET a JSON page with a short retry: a full crawl is about 60 requests and one reset must not end it."""
     req = urllib.request.Request(url, headers={"User-Agent": "stellar-x402-tracker/0.1", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.load(r)
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.load(r)
+        except Exception:  # noqa: BLE001
+            if i == tries - 1:
+                raise
+            time.sleep(wait * (i + 1))
+    return None
 
 
 def crawl(page, pause):

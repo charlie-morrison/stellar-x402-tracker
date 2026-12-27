@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline tests for bazaar.py (no network): python3 test_bazaar.py"""
+import io
 import sys
 from pathlib import Path
 
@@ -68,6 +69,30 @@ check("render: index.py reads exactly the addresses", addr_lines == [G1])
 check("render: header names the network and the count", text.startswith("# x402 payTo addresses on stellar:pubnet")
       and "(7 resources read" in text)
 check("render: resources as comments", "#   https://b.example/other" in text)
+
+# one reset must not end the crawl; a page that never answers must
+real_open, calls = bz.urllib.request.urlopen, []
+
+
+def flaky(bad):
+    def urlopen(req, timeout):
+        calls.append(req.full_url)
+        if len(calls) <= bad:
+            raise ConnectionResetError()
+        return io.BytesIO(b'{"items": []}')
+    return urlopen
+
+
+bz.urllib.request.urlopen = flaky(2)
+check("get: two resets, then the page", bz.get("https://h.example/p", wait=0) == {"items": []} and len(calls) == 3)
+calls.clear()
+bz.urllib.request.urlopen = flaky(9)
+try:
+    bz.get("https://h.example/p", wait=0)
+    check("get: gives up after three tries", False)
+except ConnectionResetError:
+    check("get: gives up after three tries", len(calls) == 3)
+bz.urllib.request.urlopen = real_open
 
 print(f"OK {len(fails)} failures" if not fails else f"FAILED: {fails}")
 sys.exit(1 if fails else 0)
