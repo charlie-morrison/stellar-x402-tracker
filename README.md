@@ -196,7 +196,7 @@ python3 index.py --network stellar:pubnet --signer GA5SXMFJTUPTZRIEKM6XZLCYOZRMU
   --limit 30 --listed listed/listed-stellar-pubnet.txt
 ```
 
-Python 3.10+, standard library only, no API key (public Horizon), no environment variables. The page runs
+This took 13 seconds here on 27.12; the progress goes to stderr. Python 3.10+, standard library only, no API key (public Horizon), no environment variables. The page runs
 locally too: `python3 -m http.server -d docs 8000`, then open http://127.0.0.1:8000/. The command line and the page
 print the same numbers for the same transactions.
 
@@ -517,7 +517,7 @@ archive held 3,405 channels and 2,056 payments by then, with one recipient named
 python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
 python3 test_history.py && python3 test_feepayers.py && python3 test_links.py
 python3 test_mpp.py && python3 test_archive.py && python3 test_wallets.py
-python3 test_seller.py && python3 test_onchain.py && python3 test_gate.py
+python3 test_seller.py && python3 test_onchain.py && python3 test_gate.py && python3 test_index.py
 python3 test_parity.py && node --test test_guard.mjs   # need Node 18+
 python3 mutants.py --jobs 4
 (cd contracts && cargo test --workspace --locked)   # Rust 1.100.1
@@ -533,7 +533,7 @@ registry. `test_onchain.py` also compares the record's fields and the batch limi
 `test_guard.mjs` checks the hook on the same saved contract answers and on made-up Horizon pages, and compares its decisions with
 the deployed policy's own.
 
-Status on 26.12.2026: all thirteen Python test files and `test_guard.mjs` pass, and 342/342 mutants are caught. They run on GitHub on every
+Status on 27.12.2026: all fourteen Python test files and `test_guard.mjs` pass, and 342/342 mutants are caught. They run on GitHub on every
 push (`.github/workflows/tests.yml`), the contract tests whenever `contracts/` changes (`contracts.yml`), and the testnet purchase above
 weekly and whenever the hook changes (`guard-demo.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
