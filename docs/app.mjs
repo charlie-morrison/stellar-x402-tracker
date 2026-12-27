@@ -219,8 +219,8 @@ async function checks() {
     const top = (l.independent_by_payer || []).slice(0, 3).reduce((x, w) => x + w.payments, 0);
     const linked = Object.values(l.linked).reduce((x, y) => x + y, 0);
     a = `Of ${l.x402} x402 payments in the history, ${linked} (${l.linked_units} USDC) come from payers linked to their `
-      + `seller by account creation; ${l.independent} (${l.independent_units} USDC) come from ${l.independent_payers} `
-      + `independent payer(s)`
+      + `seller by account creation; ${l.independent} (${l.independent_units} USDC) come from `
+      + plural(l.independent_payers, "independent payer")
       + (l.contract_payer_payments
         ? ` (${l.contract_payer_payments} of these payments `
           + (l.contract_payer_payments === 1 ? "comes from a contract address" : "come from contract addresses")
@@ -243,11 +243,12 @@ async function checks() {
 
 const LEDGER_S = 5; // a mainnet ledger closes about every 5 s (7 days = 120,960 ledgers)
 const USDC_CONTRACT = "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75";
+const plural = (n, word) => `${n} ${word}${+n === 1 ? "" : "s"}`;
 // « (5.0000000 USDC per about 7 days on CDFSY…GDDD)»: only rules for calls to USDC, the token of the others is unknown
 export function limitText(limits = []) {
   const usdc = limits.filter((l) => l.covers[0] === "CallContract" && l.covers[1] === USDC_CONTRACT);
   if (!usdc.length) return "";
-  return ` (${usdc.slice(0, 3).map((l) => `${fmtAmount(BigInt(l.units))} USDC per about ${+((l.period_ledgers * LEDGER_S) / 86400).toFixed(1)} days on `
+  return ` (${usdc.slice(0, 3).map((l) => `${fmtAmount(BigInt(l.units))} USDC per about ${plural(+((l.period_ledgers * LEDGER_S) / 86400).toFixed(1), "day")} on `
     + short(l.address)).join("; ")}${usdc.length > 3 ? "; …" : ""})`;
 }
 
@@ -255,7 +256,7 @@ async function wallets() {
   try {
     const w = await getJSON(CHECKS.wallets);
     const u = w.payments_by_rule_used;
-    let t = `x402 payments from contract wallets: ${w.payments}, from ${w.contract_payers} wallet(s). Signed under a rule with `
+    let t = `x402 payments from contract wallets: ${w.payments}, from ${plural(w.contract_payers, "wallet")}. Signed under a rule with `
       + `a spending limit: ${u.spending_limit}; with a list of allowed recipients: ${u.recipients}; without any policy: ${u.no_policy}.`;
     const r = w.recent;
     if (r) {
