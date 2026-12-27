@@ -11,8 +11,7 @@ lets a wallet act on it:
    contract on the agent's smart account, which the agent cannot skip
    ([A wallet that checks the seller first](#a-wallet-that-checks-the-seller-first)).
 
-[Demo video](https://charliemorrison.dev/stellar-x402-tracker/demo.mp4), 1:44, with a synthetic voice (ElevenLabs). It was recorded
-before the correction below.
+[Demo video](https://charliemorrison.dev/stellar-x402-tracker/demo.mp4), 2:14, recorded on 27.12.2026, with a synthetic voice (ElevenLabs).
 
 > **Correction, 26.12.2026.** Until then this page presented `GDNJXCKW…WWRL` as a seller that only pays itself. That was
 > wrong. The check counted a payment only when a known facilitator paid its fee, and this seller also runs its own relay. Now
@@ -77,15 +76,16 @@ x402.org facilitator. It makes its own key, so it needs no setup:
 cd examples/x402-guard && npm ci --ignore-scripts && node demo.mjs   # Node 22.12+
 ```
 
-One run, 26.12.2026, 0.01 test XLM a payment, against two real mainnet addresses:
+One run, 27.12.2026, on GitHub ([log](https://github.com/charlie-morrison/stellar-x402-tracker/actions/runs/52142603043)), 0.01
+test XLM a payment, against two real mainnet addresses:
 
 - `GBIX2M7H…OAFI`, with the guard: **paid**, tx
-  [`b617cddb…6990344`](https://stellar.expert/explorer/testnet/tx/b617cddb5633a15cbc427e978ff500e20c8795a6255bd64dadb2d5d436990344).
+  [`2202c5e1…d2291130`](https://stellar.expert/explorer/testnet/tx/2202c5e108ef53283c40236b8fe1b3c47845ba4896a645dec32e4416d2291130).
 - `GBRZLEGP…3RZ5`, with the guard: **refused**, `TooFewIndependentPayers (0 settled payments, …)`. The latest 1,000 USDC
   transfers into this address all came from the address itself. In a sample from 11 and 12.12 the known facilitator had relayed
   them, 0.0001 USDC each.
 - `GBRZLEGP…3RZ5`, the same client without the guard: **paid**, tx
-  [`c5a7f580…b0e0389`](https://stellar.expert/explorer/testnet/tx/c5a7f58080dd796f259b51b556ab647fc787f488d8111f48e610b0f6db0e0389).
+  [`8106cbcc…fa9d1c98`](https://stellar.expert/explorer/testnet/tx/8106cbccf55051f87a3a803fadf20ad8115deee8eec2e54e45be6c53fa9d1c98).
 
 The hook runs inside the agent's own program, so whoever can change that program can remove it. The policy contract in the next
 section cannot be skipped by the agent. The hook works with any `G…` account today; the contract needs a smart account.
@@ -111,12 +111,12 @@ They run on **testnet**; the checks inside are of **mainnet** sellers (the regis
 - demo wallet [`CDZPQMDJ…CN54M5`](https://stellar.expert/explorer/testnet/contract/CDZPQMDJKHB6OJ7L4TGMKHJM4YKZ7UQVKVS2F2PFDBFHYJIHQHCN54M5):
   at least 2 independent payers, a check no older than 7 days
 
-What happened when the agent's key tried to pay from that wallet on 24.12.2026 (test XLM in place of USDC):
+What happened when the agent's key tried to pay from that wallet on 27.12.2026 (test XLM in place of USDC):
 
-- `GBIX2M7H…OAFI`, paid by strangers: **paid** 0.0080000, tx
-  [`16797ca2…4429f`](https://stellar.expert/explorer/testnet/tx/16797ca283a87cfb74709e4ec3fb425091a2af6a2de1f8fed11a44a127d4429f).
-- a listed seller for which the registry counted no independent payer: **refused**, `TooFewIndependentPayers`.
-- an address the registry has never checked: **refused**, `SellerNotChecked`.
+- `GBIX2M7H…OAFI`, four independent payers: **paid** 0.0080000, tx
+  [`c97f8a98…9959d53`](https://stellar.expert/explorer/testnet/tx/c97f8a98dea6498b5b08850ae5bd5efee92dd9512534a47076a8020209959d53).
+- `GCB5WZT5…A2GO`, a listed seller that nobody has paid yet: **refused**, `TooFewIndependentPayers`.
+- `GBRZLEGP…3RZ5`, the address that pays itself, which the registry has never checked: **refused**, `SellerNotChecked`.
 
 A refused payment has no transaction to link to, because the network turns it down before it reaches the ledger. But you
 can ask the deployed policy yourself. The live page does it for every seller you check, and so does this (no key, nothing
@@ -350,9 +350,9 @@ fixed. The fixed Action's run on 21.12.2026 at 15:15 UTC counted 520 x402 paymen
 (0.3440000 USDC), the same as on 20.12. The other 404 (2.3450000 USDC) come from 4 payers, and one of them is that
 contract.
 
-**Independent of the seller does not mean a crowd.** On 25.12.2026 the history held 556 x402 payments (2.8100000 USDC),
-117 linked and 439 independent. The same three accounts made 436 of those 439, and each of them pays several listed
-sellers: `GCEOU7BS…KX7C` 235 payments to 6 sellers, `GCKTH26V…BU2L` 178 to 5, `GBCVQCNF…SLNJ` 23 to 3. The second one is
+**Independent of the seller does not mean a crowd.** On 27.12.2026 the history held 581 x402 payments (2.9010000 USDC),
+122 linked and 459 independent. The same three accounts made 456 of those 459, and each of them pays several listed
+sellers: `GCEOU7BS…KX7C` 235 payments to 6 sellers, `GCKTH26V…BU2L` 184 to 5, `GBCVQCNF…SLNJ` 37 to 3. The second one is
 a listed seller itself. `links.py` lists them under `independent_by_payer`, and the seller check on the page says how many
 other listed sellers each payer pays. They may be buyers, a crawler, or builders trying each other's services; the ledger does not say.
 We also followed the creators of these payers and sellers for up to four steps and found no further link, but for most
@@ -404,6 +404,12 @@ limit it finds under `limits`: account, rule, amount, period and what is spent.
 By 25.12.2026 there were two. [`CAOBYRPL…ENPUQ`](https://stellar.expert/explorer/public/contract/CAOBYRPLLQNTCEY3CW6NUAETYF5RVMSBHRAVKR6J5XNR76DMZHKENPUQ)
 has a rule with the same name, "keeper pay", at 5 USDC per 17,280 ledgers (about a day), and all 5 USDC were spent. That
 run counted 216 accounts in the window (ledgers 66,060,441 to 66,181,382), 202 of them with no policy on any rule.
+
+By 27.12.2026 there were four, out of 202 accounts in the window (ledgers 66,094,819 to 66,215,760). The two new ones are
+[`CAJ7ES6K…CDR2`](https://stellar.expert/explorer/public/contract/CAJ7ES6KV4KDFCDYYKJE7A7EM6C6XLEXYG6IM7JIR2F6JF6PZGIECDR2),
+"keeper pay" again, 4 USDC a day and all of it spent, and
+[`CAC56VWO…RNJ5`](https://stellar.expert/explorer/public/contract/CAC56VWOGHBIWXE7D2VFHO4ALSJRGEBB7NX3WQIT4O6FM4IRFMHXRNJ5),
+"pennywise", 5 USDC a day and nothing spent yet.
 
 The 7-day count sees only accounts that added a rule in the RPC's window, and only contracts that emit OpenZeppelin's
 events. Rules are read as they are on the day of the run, not as they were when a payment was made.
@@ -468,8 +474,9 @@ at 0.
 
 **The first mainnet channels, 23.12.2026.** The archive caught ten, opened from 15:11 UTC on that day by 2 payers, all to one
 recipient. Seven have paid out, once each: four in USDC, 0.0002546 USDC together, and three in other tokens. Amounts that
-small look like somebody trying the tooling, not like sales. By 25.12 (11:31 UTC) nothing had been added to them. The
-testnet archive held 2,170 channels and 1,293 payments by then, with one recipient named in 911 of the channels.
+small look like somebody trying the tooling, not like sales. By 27.12 (11:17 UTC) there were 28 channels and 18 payouts, 13
+of them in USDC, 0.0248953 USDC together. One account opened 25 of the 28, and all 28 name the same recipient. The testnet
+archive held 3,405 channels and 2,056 payments by then, with one recipient named in 911 of the channels.
 
 ## How it works
 
