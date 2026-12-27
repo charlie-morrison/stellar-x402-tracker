@@ -17,29 +17,29 @@
    "volume_base_units": 437
   },
   "USDC": {
-   "payments": 8,
-   "volume": "0.0219679"
+   "payments": 13,
+   "volume": "0.0248953"
   },
   "XLM": {
    "payments": 1,
    "volume": "0.0003712"
   }
  },
- "channels_opened": 23,
- "channels_settled": 13,
+ "channels_opened": 28,
+ "channels_settled": 18,
  "first_open": "2026-12-23T15:11:13Z",
- "funders": 2,
+ "funders": 3,
  "gaps": 0,
- "last_payment": "2026-12-25T21:25:16Z",
+ "last_payment": "2026-12-27T11:15:25Z",
  "ledgers_scanned": [
   [
    65961337,
-   66198367
+   66215753
   ]
  ],
  "network": "stellar:pubnet",
- "payments": 13,
+ "payments": 18,
  "recipients": 1,
- "updated": "2026-12-26T11:08:22Z",
+ "updated": "2026-12-27T11:17:31Z",
  "withdraw_unmatched": 0
 }

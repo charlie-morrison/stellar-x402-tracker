@@ -51,7 +51,7 @@
   {
    "address": "CCOEGPMGIO77TWTXNBAW47UGHQYLCMBWKJELZFIPN6H7NDCE3GVOLKDC",
    "status": "no_policy",
-   "ledger": 66198371,
+   "ledger": 66215758,
    "rules": [
     {
      "id": 0,
@@ -72,22 +72,34 @@
  ],
  "recent": {
   "ledgers": [
-   66077432,
-   66198373
+   66094819,
+   66215760
   ],
-  "accounts": 211,
+  "accounts": 202,
   "by_status": {
-   "no_policy": 196,
-   "threshold": 10,
+   "no_policy": 186,
+   "threshold": 11,
    "other": 0,
    "recipients": 0,
    "spending_limit": 0,
    "no_rule": 4,
    "not_readable": 1
   },
-  "policy_on_some_rule": 16,
-  "limit_on_some_rule": 3,
+  "policy_on_some_rule": 18,
+  "limit_on_some_rule": 4,
   "limits": [
+   {
+    "address": "CAC56VWOGHBIWXE7D2VFHO4ALSJRGEBB7NX3WQIT4O6FM4IRFMHXRNJ5",
+    "rule": 1,
+    "name": "pennywise",
+    "covers": [
+     "CallContract",
+     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    ],
+    "units": 50000000,
+    "period_ledgers": 17280,
+    "spent_units": 0
+   },
    {
     "address": "CAJ7ES6KV4KDFCDYYKJE7A7EM6C6XLEXYG6IM7JIR2F6JF6PZGIECDR2",
     "rule": 2,
