@@ -19,7 +19,8 @@ const RAW = "https://raw.githubusercontent.com/charlie-morrison/stellar-x402-tra
 const DAILY = [`${RAW}/data/history/stellar-pubnet/daily.json`, `${RAW}/main/data/stellar-pubnet/daily.json`];
 const ARCHIVE = { "stellar:pubnet": `${RAW}/data/mpp/stellar-pubnet/summary.json`,
   "stellar:testnet": `${RAW}/data/mpp/stellar-testnet/summary.json` };
-const CHECKS = { wallets: `${RAW}/data/checks/stellar-pubnet-wallets.json`, links: `${RAW}/data/checks/stellar-pubnet-links.json`, fees: `${RAW}/data/checks/stellar-pubnet-feepayers.json` };
+const CHECKS = { wallets: `${RAW}/data/checks/stellar-pubnet-wallets.json`, links: `${RAW}/data/checks/stellar-pubnet-links.json`, fees: `${RAW}/data/checks/stellar-pubnet-feepayers.json`,
+  operators: `${RAW}/data/checks/stellar-pubnet-mpp-operators.json` };
 const TIMEOUT_MS = 20000;
 const $ = (id) => document.getElementById(id);
 
@@ -208,6 +209,14 @@ async function archive() {
   };
   const [m, t] = await Promise.all([part("stellar:pubnet", "mainnet"), part("stellar:testnet", "testnet")]);
   $("mpp-archive").textContent = `${m}. ${t}.`;
+  try { // mpp_operators.py: payer addresses joined only when one account created the other
+    const o = await getJSON(CHECKS.operators), one = o.operators === 1;
+    $("mpp-operators").textContent = `On mainnet, ${o.payers} addresses opened these ${o.channels} channels, but they trace back to `
+      + `${o.operators} operator${one ? "" : "s"}${o.operators > 1 ? `: ${o.by_operator.map((b) => b.channels).join(" + ")} channels` : ""}. `
+      + `${o.own_recipient} of the channels pay an account that the same operator created. Last one opened ${o.last_open}.`;
+  } catch (e) {
+    $("mpp-operators").textContent = `Operators behind the mainnet channels: could not load (${e.name === "AbortError" ? "timed out" : e.message}).`;
+  }
 }
 
 // links.py and feepayers.py output from the daily Action: shown as written, nothing is added to the x402 numbers

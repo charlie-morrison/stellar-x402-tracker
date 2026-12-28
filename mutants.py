@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Mutation check: break classify.py / horizon.py / bazaar.py / history.py / scval.py / mpp.py / archive.py / feepayers.py / links.py /
-wallets.py / seller.py / onchain.py / gate.py / docs/tracker.mjs / docs/mpp.mjs / docs/seller.mjs / docs/gate.mjs / docs/guard.mjs one way at a
+mpp_operators.py / wallets.py / seller.py / onchain.py / gate.py / docs/tracker.mjs / docs/mpp.mjs / docs/seller.mjs / docs/gate.mjs / docs/guard.mjs one way at a
 time on a temp copy; that module's offline test (test_parity.py for the browser port, needs node) must fail for every mutant.
 Exit 0 = all red, 1 = a survivor, 2 = a mutant did not apply, 4 = an unmutated copy fails.
 `python3 mutants.py archive` runs only the mutants whose name contains "archive" (the control still runs every test);
@@ -363,13 +363,47 @@ MUTANTS = [
     ("guard: nothing kept", "docs/guard.mjs", "if (d.check) kept.set(payTo, d);", ""),
     ("guard: a missing answer kept", "docs/guard.mjs", "if (d.check) kept.set(payTo, d);", "kept.set(payTo, d);"),
     ("guard: one answer for all sellers", "docs/guard.mjs", "let d = kept.get(payTo);", "let d = [...kept.values()][0];"),
+    ("operators: contract payer is itself", "mpp_operators.py", "return senders[chan[\"tx\"]] if chan[\"from\"].startswith(\"C\") else chan[\"from\"]",
+     "return chan[\"from\"]"),
+    ("operators: sender for every payer", "mpp_operators.py", "return senders[chan[\"tx\"]] if chan[\"from\"].startswith(\"C\") else chan[\"from\"]",
+     "return senders.get(chan[\"tx\"], chan[\"from\"])"),
+    ("operators: fee account as sender", "mpp_operators.py", "[\"source_account\"]",
+     "[\"fee_account\"]"),
+    ("operators: nothing joined", "mpp_operators.py", "            parent[find(a)] = find(c)",
+     "            pass"),
+    ("operators: any shared creator joins", "mpp_operators.py", "    parent = {a: a for a in accounts}",
+     "    accounts = set(accounts) | {creators[a] for a in accounts if creators.get(a)}\n    parent = {a: a for a in accounts}"),
+    ("operators: created recipient not own", "mpp_operators.py", "or rep.get(creators.get(to)) == rep[who[k]]",
+     ""),
+    ("operators: recipient as creator not own", "mpp_operators.py", "or any(creators.get(a) == to and rep[a] == rep[who[k]] for a in rep)",
+     ""),
+    ("operators: any operator's creator is own", "mpp_operators.py", "creators.get(a) == to and rep[a] == rep[who[k]] for a in rep",
+     "creators.get(a) == to for a in rep"),
+    ("operators: self payment not own", "mpp_operators.py", "rep.get(to) == rep[who[k]] or",
+     ""),
+    ("operators: by_sender counts keys", "mpp_operators.py", "c[\"from\"].startswith(\"C\")\n        to",
+     "c[\"from\"].startswith(\"G\")\n        to"),
+    ("operators: quietest first", "mpp_operators.py", "rows.sort(key=lambda o: (-o[\"channels\"], o[\"accounts\"]))",
+     "rows.sort(key=lambda o: (o[\"channels\"], o[\"accounts\"]))"),
+    ("operators: payers counted as operators", "mpp_operators.py", "\"operators\": len(rows)",
+     "\"operators\": len({c[\"from\"] for c in chans.values()})"),
+    ("operators: senders asked again", "mpp_operators.py", "and c[\"tx\"] not in senders:",
+     ":"),
+    ("operators: keys' senders asked too", "mpp_operators.py", "if c[\"from\"].startswith(\"C\") and c[\"tx\"]",
+     "if c[\"tx\"]"),
+    ("operators: recipients' creators not read", "mpp_operators.py", " | {c[\"to\"] for c in chans.values()}\n        links",
+     "\n        links"),
+    ("operators: Horizon failure exits 0", "mpp_operators.py", "        return 3\n    if a.out:",
+     "        return 0\n    if a.out:"),
+    ("operators: testnet allowed", "mpp_operators.py", "choices=[\"stellar:pubnet\"]",
+     "choices=[\"stellar:pubnet\", \"stellar:testnet\"]"),
 ]
 
 
 TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "bazaar.py": "test_bazaar.py",
          "docs/tracker.mjs": "test_parity.py", "history.py": "test_history.py",
          "scval.py": "test_mpp.py", "mpp.py": "test_mpp.py", "docs/mpp.mjs": "test_parity.py",
-         "archive.py": "test_archive.py", "feepayers.py": "test_feepayers.py", "links.py": "test_links.py",
+         "archive.py": "test_archive.py", "feepayers.py": "test_feepayers.py", "links.py": "test_links.py", "mpp_operators.py": "test_mpp_operators.py",
          "wallets.py": "test_wallets.py", "seller.py": "test_seller.py", "docs/seller.mjs": "test_parity.py",
          "onchain.py": "test_onchain.py", "gate.py": "test_gate.py",
          "docs/gate.mjs": "test_parity.py", "docs/guard.mjs": "test_guard.mjs"}
@@ -389,6 +423,7 @@ def run(root, src):
 FILES = ("classify.py", "horizon.py", "bazaar.py", "test_classify.py", "test_horizon.py", "test_bazaar.py",
          "test_parity.py", "parity_cli.mjs", "history.py", "test_history.py", "scval.py", "mpp.py", "test_mpp.py",
          "archive.py", "test_archive.py", "feepayers.py", "test_feepayers.py", "links.py", "test_links.py",
+         "mpp_operators.py", "test_mpp_operators.py",
          "wallets.py", "test_wallets.py", "seller.py", "test_seller.py", "onchain.py", "test_onchain.py",
          "gate.py", "test_gate.py", "test_guard.mjs", "README.md")
 CONTRACT_FILES = ("seller-check/src/lib.rs", "seller-registry/src/lib.rs",  # compared by test_onchain.py

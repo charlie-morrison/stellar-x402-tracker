@@ -411,6 +411,9 @@ By 27.12.2026 there were four, out of 202 accounts in the window (ledgers 66,094
 [`CAC56VWO…RNJ5`](https://stellar.expert/explorer/public/contract/CAC56VWOGHBIWXE7D2VFHO4ALSJRGEBB7NX3WQIT4O6FM4IRFMHXRNJ5),
 "pennywise", 5 USDC a day and nothing spent yet.
 
+By 28.12.2026 there were eleven, out of 209 accounts in the window (ledgers 66,113,004 to 66,233,944), but only two rule names: eight are
+called "pennywise" (seven of 50 USDC a day, one of 5) and three "keeper pay". That points to two products rather than eleven separate users.
+
 The 7-day count sees only accounts that added a rule in the RPC's window, and only contracts that emit OpenZeppelin's
 events. Rules are read as they are on the day of the run, not as they were when a payment was made.
 
@@ -478,6 +481,28 @@ small look like somebody trying the tooling, not like sales. By 27.12 (11:17 UTC
 of them in USDC, 0.0248953 USDC together. One account opened 25 of the 28, and all 28 name the same recipient. The testnet
 archive held 3,405 channels and 2,056 payments by then, with one recipient named in 911 of the channels.
 
+### Who is behind the MPP channels
+
+On 28.12.2026 (12:33 UTC) the mainnet archive jumped to 87 channels from 17 payers to 3 recipients, with 69 payouts. That looks like the
+start of a market. It is two operators:
+
+```sh
+git clone -b data --depth 1 https://github.com/charlie-morrison/stellar-x402-tracker store
+python3 mpp_operators.py --network stellar:pubnet --dir store/mpp   # reads Horizon only for channels it has not seen
+```
+
+- **85 channels, 15 payer addresses, one operator.** [`GDOMOJIH…GVGN6`](https://stellar.expert/explorer/public/account/GDOMOJIHNCBD753LUC42ALTSGLQHAW23Y245PGOA77BAAOHQLS4GVGN6)
+  opened 66 of them itself. The rest came from the account that created it, from four accounts it created, and from smart
+  accounts whose channels were opened by transactions these accounts sent. It also created one of its two recipients,
+  [`GAU33QFI…CD5H`](https://stellar.expert/explorer/public/account/GAU33QFIMGABDJGO5J3SMMA5OX6JODBOO3AMB2KBFI53STNKXYX7CD5H).
+- **2 channels, 2 smart accounts, the other operator.** `GCFREWTD…SOMZ` sent both opening transactions and created the recipient.
+
+So 21 of the 87 channels pay an account their own operator created. This is normal for people trying new tooling, and it is what a raw
+count of payers cannot tell you. Two accounts are joined only when one created the other. A creator they merely share is not enough: the
+big operator's first account and its main recipient were created by the same account, but that one makes hundreds of payments a day and looks
+like a service, so the tracker does not count it. A smart account stands for the account that sent the opening transaction; if a relayer sent it for
+several owners, they would be joined wrongly, and `by_sender` in the output says how many channels rest on that (16 here).
+
 ## How it works
 
 - `horizon.py` lists the signer's transactions, then reads each successful one's operations. Horizon already
@@ -504,6 +529,8 @@ archive held 3,405 channels and 2,056 payments by then, with one recipient named
 - `mpp.py` reads MPP payment channels from Stellar RPC contract events; `scval.py` decodes the event XDR.
   `docs/mpp.mjs` is their browser port (integers that can pass 2^53 are BigInt), checked against them by
   `test_parity.py` on the saved events, hand-built XDR and a fake RPC that pages.
+- `mpp_operators.py` groups the archived mainnet channels by operator (see [above](#who-is-behind-the-mpp-channels)). It changes none of the
+  MPP numbers.
 - `archive.py` keeps the channel events past the RPC's window (see above). It writes nothing when a scan fails or
   when a kept event differs from the RPC's event with the same id (exit 5).
 - `docs/` is the live page. `docs/tracker.mjs` is a line-for-line JavaScript port of `classify.py` and the parsing
@@ -516,7 +543,7 @@ archive held 3,405 channels and 2,056 payments by then, with one recipient named
 ```sh
 python3 test_classify.py && python3 test_horizon.py && python3 test_bazaar.py
 python3 test_history.py && python3 test_feepayers.py && python3 test_links.py
-python3 test_mpp.py && python3 test_archive.py && python3 test_wallets.py
+python3 test_mpp.py && python3 test_archive.py && python3 test_mpp_operators.py && python3 test_wallets.py
 python3 test_seller.py && python3 test_onchain.py && python3 test_gate.py && python3 test_index.py
 python3 test_parity.py && node --test test_guard.mjs   # need Node 18+
 python3 mutants.py --jobs 4
@@ -533,7 +560,7 @@ registry. `test_onchain.py` also compares the record's fields and the batch limi
 `test_guard.mjs` checks the hook on the same saved contract answers and on made-up Horizon pages, and compares its decisions with
 the deployed policy's own.
 
-Status on 27.12.2026: all fourteen Python test files and `test_guard.mjs` pass, and 342/342 mutants are caught. They run on GitHub on every
+Status on 28.12.2026: all fifteen Python test files and `test_guard.mjs` pass, and 359/359 mutants are caught. They run on GitHub on every
 push (`.github/workflows/tests.yml`), the contract tests whenever `contracts/` changes (`contracts.yml`), and the testnet purchase above
 weekly and whenever the hook changes (`guard-demo.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical

@@ -1,5 +1,5 @@
 # Once a day: keep MPP channel events past the public RPC's 7-day window (archive.py) and continue the mainnet
-# x402 history (history.py), then the checks on it (feepayers.py, links.py, wallets.py). Writes only to the `data`
+# x402 history (history.py), then the checks on it (feepayers.py, links.py, wallets.py) and on the MPP payers (mpp_operators.py). Writes only to the `data`
 # branch; `main` is not touched.
 name: archive
 
@@ -34,6 +34,12 @@ jobs:
       - name: MPP sessions, testnet
         if: ${{ !cancelled() }}
         run: python3 archive.py --network stellar:testnet --dir store/mpp
+      - name: Operators behind the MPP channels, mainnet
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p store/checks
+          python3 mpp_operators.py --network stellar:pubnet --dir store/mpp \
+            --out store/checks/stellar-pubnet-mpp-operators.json > /dev/null
       - name: x402 history, mainnet
         if: ${{ !cancelled() }}
         run: python3 history.py --network stellar:pubnet --listed listed/listed-stellar-pubnet.txt --data store/history

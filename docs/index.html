@@ -103,6 +103,8 @@ are plain token transfers with no marker, so they are not counted.</p>
 <a href="https://github.com/charlie-morrison/stellar-x402-tracker/tree/data">data branch</a>, so a channel that pays out more
 than a week after it opened is still matched. Totals over everything kept so far:</p>
 <p id="mpp-archive">Loading…</p>
+<p><b>Who is behind them:</b> <span id="mpp-operators">loading…</span> Two addresses count as one operator only when one created the
+other, or when a smart account's channel was opened by a transaction the other one sent (<code>mpp_operators.py</code>).</p>
 <h2>What the labels mean</h2>
 <ul>
   <li><b>self</b>: payer and payee are the same account. Excluded from the clean numbers.</li>
