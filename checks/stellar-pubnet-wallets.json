@@ -51,7 +51,7 @@
   {
    "address": "CCOEGPMGIO77TWTXNBAW47UGHQYLCMBWKJELZFIPN6H7NDCE3GVOLKDC",
    "status": "no_policy",
-   "ledger": 66215758,
+   "ledger": 66233942,
    "rules": [
     {
      "id": 0,
@@ -72,22 +72,34 @@
  ],
  "recent": {
   "ledgers": [
-   66094819,
-   66215760
+   66113004,
+   66233944
   ],
-  "accounts": 202,
+  "accounts": 209,
   "by_status": {
-   "no_policy": 186,
-   "threshold": 11,
+   "no_policy": 195,
+   "threshold": 9,
    "other": 0,
    "recipients": 0,
    "spending_limit": 0,
    "no_rule": 4,
    "not_readable": 1
   },
-  "policy_on_some_rule": 18,
-  "limit_on_some_rule": 4,
+  "policy_on_some_rule": 22,
+  "limit_on_some_rule": 11,
   "limits": [
+   {
+    "address": "CAADMSFY7I3QSEGJA44VKXBNAVSJYYJ33MIRKEQHQVMOF46XDWKQSIR5",
+    "rule": 1,
+    "name": "pennywise",
+    "covers": [
+     "CallContract",
+     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    ],
+    "units": 500000000,
+    "period_ledgers": 17280,
+    "spent_units": 0
+   },
    {
     "address": "CAC56VWOGHBIWXE7D2VFHO4ALSJRGEBB7NX3WQIT4O6FM4IRFMHXRNJ5",
     "rule": 1,
@@ -97,6 +109,18 @@
      "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
     ],
     "units": 50000000,
+    "period_ledgers": 17280,
+    "spent_units": 2000000
+   },
+   {
+    "address": "CAIKCU7HREZAICGOFNANVFHROQY3VJAEHPLEPU7VFRMG3ULJXO37ZLM3",
+    "rule": 1,
+    "name": "pennywise",
+    "covers": [
+     "CallContract",
+     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    ],
+    "units": 500000000,
     "period_ledgers": 17280,
     "spent_units": 0
    },
@@ -123,6 +147,66 @@
     "units": 50000000,
     "period_ledgers": 17280,
     "spent_units": 50000000
+   },
+   {
+    "address": "CBB623D3WULUJ7CBD4332Y37V767XSALWCGYUAUBBM6H527BPRCFMSNR",
+    "rule": 1,
+    "name": "pennywise",
+    "covers": [
+     "CallContract",
+     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    ],
+    "units": 500000000,
+    "period_ledgers": 17280,
+    "spent_units": 0
+   },
+   {
+    "address": "CBG4IOLSOG5RBPXIA3AZDMPLBIA2DEEXNWA7LBLC4XNBELUZXYAWAXWN",
+    "rule": 1,
+    "name": "pennywise",
+    "covers": [
+     "CallContract",
+     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    ],
+    "units": 500000000,
+    "period_ledgers": 17280,
+    "spent_units": 0
+   },
+   {
+    "address": "CBURVNQJ4P5FTZGMVIXSFAXJQWTU2VIOYB2G7BGSJYNZURO65AFMT6VA",
+    "rule": 1,
+    "name": "pennywise",
+    "covers": [
+     "CallContract",
+     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    ],
+    "units": 500000000,
+    "period_ledgers": 17280,
+    "spent_units": 0
+   },
+   {
+    "address": "CD45QNLLGB5ZVI45ZN5RZOGGJXR2Y5A7ROEMWDWVCQCKKH6ENONIDOTW",
+    "rule": 1,
+    "name": "pennywise",
+    "covers": [
+     "CallContract",
+     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    ],
+    "units": 500000000,
+    "period_ledgers": 17280,
+    "spent_units": 0
+   },
+   {
+    "address": "CDBFZFQT2MO42MSOQGCLQT6KVKQR6MXF2IBSKZKECFWGZDQB2ZID267G",
+    "rule": 1,
+    "name": "pennywise",
+    "covers": [
+     "CallContract",
+     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+    ],
+    "units": 500000000,
+    "period_ledgers": 17280,
+    "spent_units": 0
    },
    {
     "address": "CDFSYSSRFZHJH5H3YVRXVV4KZQWLSUT2WOZD6YG5AMD5NA2VFUIGGDDD",
