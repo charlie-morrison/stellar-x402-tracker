@@ -51,7 +51,7 @@
   {
    "address": "CCOEGPMGIO77TWTXNBAW47UGHQYLCMBWKJELZFIPN6H7NDCE3GVOLKDC",
    "status": "no_policy",
-   "ledger": 66234148,
+   "ledger": 66234604,
    "rules": [
     {
      "id": 0,
@@ -72,8 +72,8 @@
  ],
  "recent": {
   "ledgers": [
-   66113209,
-   66234150
+   66113665,
+   66234606
   ],
   "accounts": 209,
   "by_status": {
@@ -134,7 +134,7 @@
     ],
     "units": 40000000,
     "period_ledgers": 17280,
-    "spent_units": 40000000
+    "spent_units": 34571434
    },
    {
     "address": "CAOBYRPLLQNTCEY3CW6NUAETYF5RVMSBHRAVKR6J5XNR76DMZHKENPUQ",
