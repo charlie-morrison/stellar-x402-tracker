@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline tests for bazaar.py (no network): python3 test_bazaar.py"""
+import gzip
 import io
 import sys
 from pathlib import Path
@@ -74,12 +75,18 @@ check("render: resources as comments", "#   https://b.example/other" in text)
 real_open, calls = bz.urllib.request.urlopen, []
 
 
-def flaky(bad):
+class Answer(io.BytesIO):
+    headers = {}
+
+
+def flaky(bad, body=b'{"items": []}', headers=None):
     def urlopen(req, timeout):
-        calls.append(req.full_url)
+        calls.append(req.get_header("Accept-encoding"))
         if len(calls) <= bad:
             raise ConnectionResetError()
-        return io.BytesIO(b'{"items": []}')
+        answer = Answer(body)
+        answer.headers = headers or {}
+        return answer
     return urlopen
 
 
@@ -92,6 +99,9 @@ try:
     check("get: gives up after three tries", False)
 except ConnectionResetError:
     check("get: gives up after three tries", len(calls) == 3)
+calls.clear()
+bz.urllib.request.urlopen = flaky(0, gzip.compress(b'{"items": [1]}'), {"Content-Encoding": "gzip"})
+check("get: asks for gzip and unpacks it", bz.get("https://h.example/p", wait=0) == {"items": [1]} and calls == ["gzip"])
 bz.urllib.request.urlopen = real_open
 
 print(f"OK {len(fails)} failures" if not fails else f"FAILED: {fails}")

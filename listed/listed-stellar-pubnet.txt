@@ -1,4 +1,4 @@
-# x402 payTo addresses on stellar:pubnet listed in the CDP Bazaar (53088 resources read, 2026-12-16 12:45 UTC)
+# x402 payTo addresses on stellar:pubnet listed in the CDP Bazaar (61676 resources read, 2026-12-29 11:55 UTC)
 # one address per line; the '#' lines above an address name the resources that pay it
 #   https://api.agentweather.io/v1/decide/cheapest-model
 #   https://api.agentweather.io/v1/price-index
@@ -14,12 +14,12 @@ GB3XVWOCLA6XERF4AXOW5UV6Z534CGP2KFUPNYSXCNNVA57PWAMWYJP7
 #   https://agentpay.tools/tools/verified_route/call
 #   https://agentpay.tools/v1/session/create
 GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
+#   https://api.chainmarket-api.workers.dev/api/crypto/1inch-pathfinder-quotes
 #   https://api.chainmarket-api.workers.dev/api/crypto/aave-lending-markets
 #   https://api.chainmarket-api.workers.dev/api/crypto/arbiscan-l2-rollup
 #   https://api.chainmarket-api.workers.dev/api/crypto/balancer-v2-pools
 #   https://api.chainmarket-api.workers.dev/api/crypto/basescan-contract-events
 #   https://api.chainmarket-api.workers.dev/api/crypto/berachain-pol-validators
-#   https://api.chainmarket-api.workers.dev/api/crypto/binance-orderbook-depth
 #   https://api.chainmarket-api.workers.dev/api/crypto/bitcoin-hashrate-difficulty
 #   https://api.chainmarket-api.workers.dev/api/crypto/bitcoin-mempool-stats
 #   https://api.chainmarket-api.workers.dev/api/crypto/blast-gold-points
@@ -35,6 +35,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.chainmarket-api.workers.dev/api/crypto/btc-node-diversity
 #   https://api.chainmarket-api.workers.dev/api/crypto/btc-ordinals-flow
 #   https://api.chainmarket-api.workers.dev/api/crypto/btc-whale-txs
+#   https://api.chainmarket-api.workers.dev/api/crypto/bybit-futures-funding
 #   https://api.chainmarket-api.workers.dev/api/crypto/chainlink-price-feeds
 #   https://api.chainmarket-api.workers.dev/api/crypto/circle-cctp-transfers
 #   https://api.chainmarket-api.workers.dev/api/crypto/coinbase-spot-exchange
@@ -55,6 +56,8 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.chainmarket-api.workers.dev/api/crypto/deribit-options-skew
 #   https://api.chainmarket-api.workers.dev/api/crypto/dex-pool-liquidity
 #   https://api.chainmarket-api.workers.dev/api/crypto/dydx-chain-markets
+#   https://api.chainmarket-api.workers.dev/api/crypto/etf-bitcoin-net-flows
+#   https://api.chainmarket-api.workers.dev/api/crypto/etf-ethereum-net-flows
 #   https://api.chainmarket-api.workers.dev/api/crypto/ethereum-gas-telemetry
 #   https://api.chainmarket-api.workers.dev/api/crypto/ethereum-staking-rewards
 #   https://api.chainmarket-api.workers.dev/api/crypto/etherscan-label-cloud
@@ -85,6 +88,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.chainmarket-api.workers.dev/api/crypto/nft-floor-wash-detector
 #   https://api.chainmarket-api.workers.dev/api/crypto/optimism-superchain-tx
 #   https://api.chainmarket-api.workers.dev/api/crypto/polygon-pos-checkpoints
+#   https://api.chainmarket-api.workers.dev/api/crypto/pumpdotfun-bonding-curve
 #   https://api.chainmarket-api.workers.dev/api/crypto/pyth-network-oracles
 #   https://api.chainmarket-api.workers.dev/api/crypto/sanctioned-crypto-wallets
 #   https://api.chainmarket-api.workers.dev/api/crypto/scroll-l2-zk-proofs
@@ -93,9 +97,12 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.chainmarket-api.workers.dev/api/crypto/solana-validator-cluster
 #   https://api.chainmarket-api.workers.dev/api/crypto/solscan-account-tokens
 #   https://api.chainmarket-api.workers.dev/api/crypto/subtensor-block-events
+#   https://api.chainmarket-api.workers.dev/api/crypto/subtensor-block-metrics
 #   https://api.chainmarket-api.workers.dev/api/crypto/subtensor-events
+#   https://api.chainmarket-api.workers.dev/api/crypto/subtensor-evm-activity
 #   https://api.chainmarket-api.workers.dev/api/crypto/subtensor-registrations
 #   https://api.chainmarket-api.workers.dev/api/crypto/subtensor-transfers
+#   https://api.chainmarket-api.workers.dev/api/crypto/subtensor-weights-activity
 #   https://api.chainmarket-api.workers.dev/api/crypto/sui-move-objects
 #   https://api.chainmarket-api.workers.dev/api/crypto/sushiswap-route-quotes
 #   https://api.chainmarket-api.workers.dev/api/crypto/swap-to-usdc
@@ -152,6 +159,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.chainmarket-api.workers.dev/api/finance/fec-campaign-finance-contributions
 #   https://api.chainmarket-api.workers.dev/api/finance/ffiec-bank-institutions
 #   https://api.chainmarket-api.workers.dev/api/finance/finviz
+#   https://api.chainmarket-api.workers.dev/api/finance/gate-io-tickers
 #   https://api.chainmarket-api.workers.dev/api/finance/gemini-tickers
 #   https://api.chainmarket-api.workers.dev/api/finance/gov-uk-bank-holidays
 #   https://api.chainmarket-api.workers.dev/api/finance/huobi-tickers
@@ -177,6 +185,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.chainmarket-api.workers.dev/api/finance/sec-investment-adviser
 #   https://api.chainmarket-api.workers.dev/api/finance/sec-nport-mutual-fund-holdings
 #   https://api.chainmarket-api.workers.dev/api/finance/stockanalysis
+#   https://api.chainmarket-api.workers.dev/api/finance/stockanalysis-etf
 #   https://api.chainmarket-api.workers.dev/api/finance/stocktwits-trending-symbols
 #   https://api.chainmarket-api.workers.dev/api/finance/stooq-historical-stocks
 #   https://api.chainmarket-api.workers.dev/api/finance/tase-tel-aviv-listings
@@ -215,11 +224,14 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.companyrecords-api.workers.dev/api/b2b/importyeti
 #   https://api.companyrecords-api.workers.dev/api/b2b/indiamart
 #   https://api.companyrecords-api.workers.dev/api/b2b/ireland-cro-companies
+#   https://api.companyrecords-api.workers.dev/api/b2b/israel-companies-registrar
 #   https://api.companyrecords-api.workers.dev/api/b2b/jobvite-jobs
+#   https://api.companyrecords-api.workers.dev/api/b2b/lab-equipment-supplier
 #   https://api.companyrecords-api.workers.dev/api/b2b/lead-formatter
 #   https://api.companyrecords-api.workers.dev/api/b2b/linkedin-company-profiles
 #   https://api.companyrecords-api.workers.dev/api/b2b/listennotes-podcasters-directory
 #   https://api.companyrecords-api.workers.dev/api/b2b/macvendors-lookup
+#   https://api.companyrecords-api.workers.dev/api/b2b/malt-freelancers
 #   https://api.companyrecords-api.workers.dev/api/b2b/manta
 #   https://api.companyrecords-api.workers.dev/api/b2b/ncarb-architects-directory
 #   https://api.companyrecords-api.workers.dev/api/b2b/ny-business-entity
@@ -361,6 +373,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.fadeandco.workers.dev/api/agent-intel/speech-to-text-transcribe-turbo
 #   https://api.fadeandco.workers.dev/api/agent-intel/ssl-certificate-transparency
 #   https://api.fadeandco.workers.dev/api/agent-intel/stablecoin-peg-integrity-radar
+#   https://api.fadeandco.workers.dev/api/agent-intel/subdomain-takeover-monitor
 #   https://api.fadeandco.workers.dev/api/agent-intel/sybil-airdrop-farmer-check
 #   https://api.fadeandco.workers.dev/api/agent-intel/token-composite-safety-score
 #   https://api.fadeandco.workers.dev/api/agent-intel/token-liquidity-migration-watch
@@ -427,6 +440,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.fadeandco.workers.dev/api/dev/sporting-life-racing
 #   https://api.fadeandco.workers.dev/api/dev/sportsbook-review
 #   https://api.fadeandco.workers.dev/api/dev/sportsline
+#   https://api.fadeandco.workers.dev/api/dev/sportytrader
 #   https://api.fadeandco.workers.dev/api/dev/teamrankings
 #   https://api.fadeandco.workers.dev/api/dev/tennisexplorer
 #   https://api.fadeandco.workers.dev/api/dev/the-odds-api-sports
@@ -536,7 +550,9 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.healthtravel-api.workers.dev/api/travel/guidestar
 #   https://api.healthtravel-api.workers.dev/api/travel/hk-mtr-realtime
 #   https://api.healthtravel-api.workers.dev/api/travel/hostelworld
+#   https://api.healthtravel-api.workers.dev/api/travel/hostelz
 #   https://api.healthtravel-api.workers.dev/api/travel/hotel-booking-sites-direct-hotel-websites
+#   https://api.healthtravel-api.workers.dev/api/travel/indiehackers-posts
 #   https://api.healthtravel-api.workers.dev/api/travel/kayak
 #   https://api.healthtravel-api.workers.dev/api/travel/korn-ferry-tour-leaderboard
 #   https://api.healthtravel-api.workers.dev/api/travel/marketwatch
@@ -562,6 +578,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.healthtravel-api.workers.dev/api/travel/wikivoyage-articles
 #   https://api.healthtravel-api.workers.dev/api/travel/yatco
 #   https://api.jobsproperty-api.workers.dev/api/jobs/4dayweek-jobs
+#   https://api.jobsproperty-api.workers.dev/api/jobs/aijobs-net
 #   https://api.jobsproperty-api.workers.dev/api/jobs/alternative-me-fear-greed
 #   https://api.jobsproperty-api.workers.dev/api/jobs/arbeitnow-jobs
 #   https://api.jobsproperty-api.workers.dev/api/jobs/arc-dev-jobs
@@ -572,6 +589,8 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.jobsproperty-api.workers.dev/api/jobs/builtin-tech-jobs
 #   https://api.jobsproperty-api.workers.dev/api/jobs/career-site-jobs
 #   https://api.jobsproperty-api.workers.dev/api/jobs/clearancejobs
+#   https://api.jobsproperty-api.workers.dev/api/jobs/clearedjobs
+#   https://api.jobsproperty-api.workers.dev/api/jobs/coroflot-creative-jobs
 #   https://api.jobsproperty-api.workers.dev/api/jobs/cv-library-uk-jobs
 #   https://api.jobsproperty-api.workers.dev/api/jobs/cv-optimizer
 #   https://api.jobsproperty-api.workers.dev/api/jobs/devbg-bulgarian-jobs
@@ -588,6 +607,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.jobsproperty-api.workers.dev/api/jobs/idealist-nonprofit-jobs
 #   https://api.jobsproperty-api.workers.dev/api/jobs/indeed
 #   https://api.jobsproperty-api.workers.dev/api/jobs/infojobs
+#   https://api.jobsproperty-api.workers.dev/api/jobs/infosec-jobs
 #   https://api.jobsproperty-api.workers.dev/api/jobs/internshala
 #   https://api.jobsproperty-api.workers.dev/api/jobs/jobrapido
 #   https://api.jobsproperty-api.workers.dev/api/jobs/jobspresso
@@ -608,6 +628,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.jobsproperty-api.workers.dev/api/jobs/smartrecruiters-jobs
 #   https://api.jobsproperty-api.workers.dev/api/jobs/snagajob
 #   https://api.jobsproperty-api.workers.dev/api/jobs/specialized-job-boards
+#   https://api.jobsproperty-api.workers.dev/api/jobs/tealhq-job-board
 #   https://api.jobsproperty-api.workers.dev/api/jobs/teamtailor-jobs
 #   https://api.jobsproperty-api.workers.dev/api/jobs/thecatapi-cat-breeds
 #   https://api.jobsproperty-api.workers.dev/api/jobs/themuse-jobs
@@ -625,6 +646,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.jobsproperty-api.workers.dev/api/realestate/auction-com-property-scraper-ppe
 #   https://api.jobsproperty-api.workers.dev/api/realestate/bankrate-mortgage-rates
 #   https://api.jobsproperty-api.workers.dev/api/realestate/bienici-real-estate
+#   https://api.jobsproperty-api.workers.dev/api/realestate/boligportal
 #   https://api.jobsproperty-api.workers.dev/api/realestate/catastro-spain-property
 #   https://api.jobsproperty-api.workers.dev/api/realestate/century-21
 #   https://api.jobsproperty-api.workers.dev/api/realestate/commercial-property-transactions
@@ -633,6 +655,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.jobsproperty-api.workers.dev/api/realestate/cookcountyassessor
 #   https://api.jobsproperty-api.workers.dev/api/realestate/estately
 #   https://api.jobsproperty-api.workers.dev/api/realestate/estatesales-listings
+#   https://api.jobsproperty-api.workers.dev/api/realestate/fotocasa-spain
 #   https://api.jobsproperty-api.workers.dev/api/realestate/habitaclia-spain
 #   https://api.jobsproperty-api.workers.dev/api/realestate/healthgrades
 #   https://api.jobsproperty-api.workers.dev/api/realestate/hemnet
@@ -640,6 +663,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.jobsproperty-api.workers.dev/api/realestate/hotpads-rentals
 #   https://api.jobsproperty-api.workers.dev/api/realestate/houzz
 #   https://api.jobsproperty-api.workers.dev/api/realestate/immowelt
+#   https://api.jobsproperty-api.workers.dev/api/realestate/imovirtual-portugal
 #   https://api.jobsproperty-api.workers.dev/api/realestate/iss-current-location
 #   https://api.jobsproperty-api.workers.dev/api/realestate/james-edition-real-estate
 #   https://api.jobsproperty-api.workers.dev/api/realestate/landwatch
@@ -652,7 +676,9 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.jobsproperty-api.workers.dev/api/realestate/nobroker
 #   https://api.jobsproperty-api.workers.dev/api/realestate/nyc-property-sales
 #   https://api.jobsproperty-api.workers.dev/api/realestate/openrent-uk-listings
+#   https://api.jobsproperty-api.workers.dev/api/realestate/otodom-poland
 #   https://api.jobsproperty-api.workers.dev/api/realestate/property24-south-africa
+#   https://api.jobsproperty-api.workers.dev/api/realestate/propertyfinder-uae
 #   https://api.jobsproperty-api.workers.dev/api/realestate/purplebricks-property
 #   https://api.jobsproperty-api.workers.dev/api/realestate/real-estate-investor-toolkit
 #   https://api.jobsproperty-api.workers.dev/api/realestate/realtor-ca
@@ -720,6 +746,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.shopsocial-api.workers.dev/api/ecommerce/vestiairecollective
 #   https://api.shopsocial-api.workers.dev/api/ecommerce/vintage-photo-restorer
 #   https://api.shopsocial-api.workers.dev/api/ecommerce/webstaurantstore
+#   https://api.shopsocial-api.workers.dev/api/ecommerce/whatnot
 #   https://api.shopsocial-api.workers.dev/api/ecommerce/zazzle
 #   https://api.shopsocial-api.workers.dev/api/social/aemet-spain-weather
 #   https://api.shopsocial-api.workers.dev/api/social/alltrails
@@ -756,6 +783,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.shopsocial-api.workers.dev/api/social/reddit-posts-comments
 #   https://api.shopsocial-api.workers.dev/api/social/reddit-profiles
 #   https://api.shopsocial-api.workers.dev/api/social/snapchat
+#   https://api.shopsocial-api.workers.dev/api/social/socialblade
 #   https://api.shopsocial-api.workers.dev/api/social/sos
 #   https://api.shopsocial-api.workers.dev/api/social/telegram-channel
 #   https://api.shopsocial-api.workers.dev/api/social/telegram-homepage
@@ -784,6 +812,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.shopsocial-api.workers.dev/api/social/youtube-twitch-kick-creator-outreach
 #   https://api.sitecheck-api.workers.dev/api/address/parse
 #   https://api.sitecheck-api.workers.dev/api/ai-crawlers
+#   https://api.sitecheck-api.workers.dev/api/airports
 #   https://api.sitecheck-api.workers.dev/api/apps/search
 #   https://api.sitecheck-api.workers.dev/api/arxiv
 #   https://api.sitecheck-api.workers.dev/api/audit
@@ -868,10 +897,12 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.sitecheck-api.workers.dev/api/github/issues
 #   https://api.sitecheck-api.workers.dev/api/github/releases
 #   https://api.sitecheck-api.workers.dev/api/github/repo
+#   https://api.sitecheck-api.workers.dev/api/github/search
 #   https://api.sitecheck-api.workers.dev/api/github/user
 #   https://api.sitecheck-api.workers.dev/api/grants
 #   https://api.sitecheck-api.workers.dev/api/hash
 #   https://api.sitecheck-api.workers.dev/api/headers
+#   https://api.sitecheck-api.workers.dev/api/hiring
 #   https://api.sitecheck-api.workers.dev/api/hn
 #   https://api.sitecheck-api.workers.dev/api/hn/search
 #   https://api.sitecheck-api.workers.dev/api/holidays
@@ -949,12 +980,14 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.sitecheck-api.workers.dev/api/sitemap
 #   https://api.sitecheck-api.workers.dev/api/solana/account
 #   https://api.sitecheck-api.workers.dev/api/solana/quote
+#   https://api.sitecheck-api.workers.dev/api/solana/token
 #   https://api.sitecheck-api.workers.dev/api/solana/trending
 #   https://api.sitecheck-api.workers.dev/api/solana/tx
 #   https://api.sitecheck-api.workers.dev/api/solana/wallet
 #   https://api.sitecheck-api.workers.dev/api/sql/generate
 #   https://api.sitecheck-api.workers.dev/api/ssl
 #   https://api.sitecheck-api.workers.dev/api/stackoverflow
+#   https://api.sitecheck-api.workers.dev/api/subdomains
 #   https://api.sitecheck-api.workers.dev/api/summarize
 #   https://api.sitecheck-api.workers.dev/api/sun
 #   https://api.sitecheck-api.workers.dev/api/swift
@@ -980,6 +1013,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.sitecheck-api.workers.dev/api/token/search
 #   https://api.sitecheck-api.workers.dev/api/trackers
 #   https://api.sitecheck-api.workers.dev/api/transcribe
+#   https://api.sitecheck-api.workers.dev/api/translate
 #   https://api.sitecheck-api.workers.dev/api/translate/subtitles
 #   https://api.sitecheck-api.workers.dev/api/tts
 #   https://api.sitecheck-api.workers.dev/api/uk-company
@@ -992,6 +1026,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.sitecheck-api.workers.dev/api/validate
 #   https://api.sitecheck-api.workers.dev/api/vat
 #   https://api.sitecheck-api.workers.dev/api/vin
+#   https://api.sitecheck-api.workers.dev/api/violations
 #   https://api.sitecheck-api.workers.dev/api/vulns
 #   https://api.sitecheck-api.workers.dev/api/weather
 #   https://api.sitecheck-api.workers.dev/api/weather/alerts
@@ -1008,6 +1043,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.tradeenergy-api.workers.dev/api/energy/biofuel-rin-credits-epa
 #   https://api.tradeenergy-api.workers.dev/api/energy/bis-effective-exchange-rate
 #   https://api.tradeenergy-api.workers.dev/api/energy/caiso-california-iso
+#   https://api.tradeenergy-api.workers.dev/api/energy/california-cap-and-trade
 #   https://api.tradeenergy-api.workers.dev/api/energy/climate-action-reserve
 #   https://api.tradeenergy-api.workers.dev/api/energy/cme-agri-spot-futures
 #   https://api.tradeenergy-api.workers.dev/api/energy/crude-oil-brent-wti
@@ -1037,6 +1073,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.tradeenergy-api.workers.dev/api/energy/noaa-enso-elnino-la-nina
 #   https://api.tradeenergy-api.workers.dev/api/energy/nord-pool-power-elspot
 #   https://api.tradeenergy-api.workers.dev/api/energy/nrel-atb-cost-benchmarks
+#   https://api.tradeenergy-api.workers.dev/api/energy/nuclear-reactor-status-pris
 #   https://api.tradeenergy-api.workers.dev/api/energy/nyiso-new-york-grid
 #   https://api.tradeenergy-api.workers.dev/api/energy/precious-metals-spot-fix
 #   https://api.tradeenergy-api.workers.dev/api/energy/pulp-paper-risi-index
@@ -1140,6 +1177,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.webintel-api.workers.dev/api/search/gdelt-news
 #   https://api.webintel-api.workers.dev/api/search/german-impressum
 #   https://api.webintel-api.workers.dev/api/search/google-ads
+#   https://api.webintel-api.workers.dev/api/search/google-news
 #   https://api.webintel-api.workers.dev/api/search/google-search
 #   https://api.webintel-api.workers.dev/api/search/gtex-gene-expression
 #   https://api.webintel-api.workers.dev/api/search/hacker-news
@@ -1155,6 +1193,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.webintel-api.workers.dev/api/search/press-release-multi-wire
 #   https://api.webintel-api.workers.dev/api/search/prnewswire-press-releases
 #   https://api.webintel-api.workers.dev/api/search/pubmed-article-metadata
+#   https://api.webintel-api.workers.dev/api/search/qs-world-rankings
 #   https://api.webintel-api.workers.dev/api/search/reuters-articles
 #   https://api.webintel-api.workers.dev/api/search/semafor-articles
 #   https://api.webintel-api.workers.dev/api/search/seo-audit-tool
@@ -1166,9 +1205,9 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.webintel-api.workers.dev/api/search/university-rankings-mega-pack
 #   https://api.webintel-api.workers.dev/api/search/unpaywall
 #   https://api.webintel-api.workers.dev/api/search/usda-market-news
-#   https://api.webintel-api.workers.dev/api/search/wayback-cdx
 #   https://api.webintel-api.workers.dev/api/search/website-content-crawler
 #   https://api.webintel-api.workers.dev/api/search/wechat-articles
+#   https://api.webintel-api.workers.dev/api/search/who-disease-outbreak
 #   https://api.webintel-api.workers.dev/api/search/wikimedia-commons-image
 #   https://api.webintel-api.workers.dev/api/search/wordpress-articles
 #   https://api.webintel-api.workers.dev/api/search/world-rugby-rankings
@@ -1225,6 +1264,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.webintel-api.workers.dev/api/security/snmp-exposure
 #   https://api.webintel-api.workers.dev/api/security/spameatingmonkey
 #   https://api.webintel-api.workers.dev/api/security/spamhaus-zen
+#   https://api.webintel-api.workers.dev/api/security/ssh-banner-audit
 #   https://api.webintel-api.workers.dev/api/security/ssl-cert-chain
 #   https://api.webintel-api.workers.dev/api/security/sslbl-abuse-certs
 #   https://api.webintel-api.workers.dev/api/security/subdomain-takeover
@@ -1280,10 +1320,54 @@ GCH2J5UAY24YNKA65MPAATVKWRCZZRZNF3JZKYYS5MIBZPG6U7WJ6CDQ
 #   https://api.lumitrades.io/v1/trust/vendors/printmoneylab/report
 #   https://api.lumitrades.io/v1/verdict
 GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/cpsc-recalls
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/crypto/gas-oracle
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/crypto/protocol-risk
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/crypto/stablecoin-health
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/domain-intel
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/fda-recalls
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/fdic-bank
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/fema-flood
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/food/global
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/hts-tariff
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/ip-intel
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/mining/global
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/nhtsa-recalls
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/npi-provider
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/ofac-sanctions
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/sec-company
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/stellar/rwa-trust
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/tls-check
+#   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/url-check
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/agriculture/global
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/carrier-trust
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/corridor-status
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/demographics/global
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/energy/eu-grid
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/energy/uk-grid
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/energy/us-fuel
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/energy/us-grid
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/energy/us-nuclear
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/evm/token-check
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/global-permits
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/hazards/seismic
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/housing/global
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/marine/conditions
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/recall-check
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/solana/token-check
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/space/global
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/stellar/rwa-check
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/vechain/notary
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/vechain/proof-of-check
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/vechain/provenance
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/water/global
+#   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/xrpl/token-check
+#   https://x402search.com/api/v1/search
+#   https://x402search.com/api/v1/trust-check
+GCZS3H7TRO6KW3Q2JWRIQN5U6T54S7ZOABPUNI3IOZ4HGIHK745LJN22
 #   https://api.vextorium.com/v1/abi-decode
 #   https://api.vextorium.com/v1/abi-encode
 #   https://api.vextorium.com/v1/agent-readiness
-#   https://api.vextorium.com/v1/airport-distance
 #   https://api.vextorium.com/v1/airport-lookup
 #   https://api.vextorium.com/v1/apr-apy
 #   https://api.vextorium.com/v1/arxiv-search
@@ -1335,9 +1419,9 @@ GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L
 #   https://api.vextorium.com/v1/eu-consumer-confidence
 #   https://api.vextorium.com/v1/eu-deposit-rates
 #   https://api.vextorium.com/v1/eu-electricity-prices
-#   https://api.vextorium.com/v1/eu-fuel-prices
 #   https://api.vextorium.com/v1/eu-gas-prices
 #   https://api.vextorium.com/v1/eu-gdp
+#   https://api.vextorium.com/v1/eu-government-debt
 #   https://api.vextorium.com/v1/eu-government-deficit
 #   https://api.vextorium.com/v1/eu-house-prices
 #   https://api.vextorium.com/v1/eu-industrial-production
@@ -1375,7 +1459,6 @@ GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L
 #   https://api.vextorium.com/v1/g7-policy-rates
 #   https://api.vextorium.com/v1/geo-distance
 #   https://api.vextorium.com/v1/hash
-#   https://api.vextorium.com/v1/iban-validate
 #   https://api.vextorium.com/v1/ics-to-json
 #   https://api.vextorium.com/v1/image-metadata
 #   https://api.vextorium.com/v1/image-palette
@@ -1394,7 +1477,6 @@ GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L
 #   https://api.vextorium.com/v1/keywords
 #   https://api.vextorium.com/v1/lei-search
 #   https://api.vextorium.com/v1/lei-validate
-#   https://api.vextorium.com/v1/list-compare
 #   https://api.vextorium.com/v1/llm-token-count
 #   https://api.vextorium.com/v1/llms-txt-read
 #   https://api.vextorium.com/v1/loan-calculator
@@ -1404,7 +1486,6 @@ GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L
 #   https://api.vextorium.com/v1/market-sentiment
 #   https://api.vextorium.com/v1/mcp-inspect
 #   https://api.vextorium.com/v1/moon-phase
-#   https://api.vextorium.com/v1/my-ip
 #   https://api.vextorium.com/v1/npm-package
 #   https://api.vextorium.com/v1/number-base-convert
 #   https://api.vextorium.com/v1/number-to-words
@@ -1417,6 +1498,7 @@ GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L
 #   https://api.vextorium.com/v1/pii-redact
 #   https://api.vextorium.com/v1/ping
 #   https://api.vextorium.com/v1/pnl-calculator
+#   https://api.vextorium.com/v1/portfolio-valuation
 #   https://api.vextorium.com/v1/postal-code
 #   https://api.vextorium.com/v1/public-rpcs
 #   https://api.vextorium.com/v1/pubmed-search
@@ -1501,7 +1583,6 @@ GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L
 #   https://api.vextorium.com/v1/us-national-debt
 #   https://api.vextorium.com/v1/us-treasury-auctions
 #   https://api.vextorium.com/v1/us-treasury-fx-rates
-#   https://api.vextorium.com/v1/us-treasury-yield-curve
 #   https://api.vextorium.com/v1/us-weather
 #   https://api.vextorium.com/v1/user-agent-parse
 #   https://api.vextorium.com/v1/uuid
@@ -1546,6 +1627,7 @@ GD6AWK4HTMG3FHNTXRFI2GZC2AQQCNQRFBMS5RXWYIJTEX2RR7GOYSAH
 #   https://agent402.tools/api/base32
 #   https://agent402.tools/api/base58
 #   https://agent402.tools/api/base64
+#   https://agent402.tools/api/batch
 #   https://agent402.tools/api/bestsellers
 #   https://agent402.tools/api/black-scholes
 #   https://agent402.tools/api/block-info
@@ -1875,6 +1957,7 @@ GD6AWK4HTMG3FHNTXRFI2GZC2AQQCNQRFBMS5RXWYIJTEX2RR7GOYSAH
 #   https://agent402.tools/api/route/execute-max
 #   https://agent402.tools/api/route/execute-mid
 #   https://agent402.tools/api/route/execute-plus
+#   https://agent402.tools/api/route/execute-pro
 #   https://agent402.tools/api/rsi
 #   https://agent402.tools/api/rwa-asset
 #   https://agent402.tools/api/rwa-issuer
@@ -2122,6 +2205,7 @@ GD6AWK4HTMG3FHNTXRFI2GZC2AQQCNQRFBMS5RXWYIJTEX2RR7GOYSAH
 #   https://agent402.tools/v1/images/generations
 #   https://agent402.tools/v1/ipo-report
 #   https://agent402.tools/v1/judge
+#   https://agent402.tools/v1/judge/long-context
 #   https://agent402.tools/v1/messages
 #   https://agent402.tools/v1/metered/chat/completions
 #   https://agent402.tools/v1/metered/gemini

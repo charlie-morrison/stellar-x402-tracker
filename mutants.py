@@ -55,6 +55,7 @@ MUTANTS = [
     ("bazaar: any network", "bazaar.py", "if not net.startswith(\"stellar:\"):", "if False:"),
     ("bazaar: bad payTo kept", "bazaar.py", "if not valid_strkey(pay):", "if False:"),
     ("bazaar: resources repeated", "bazaar.py", "if url not in res:", "if True:"),
+    ("bazaar: gzip not asked for", "bazaar.py", '"Accept-Encoding": "gzip"', '"X-Nothing": "1"'),
     ("bazaar: resource lines not comments", "bazaar.py", "lines += [f\"#   {u}\"", "lines += [f\"   {u}\""),
     ('js: self check dropped', 'docs/tracker.mjs', 'if (p.payer === p.payee) return "self";', 'if (false) return "self";'),
     ('js: dust floor inclusive', 'docs/tracker.mjs', 'if (p.amount < dustFloor) return "dust";', 'if (p.amount <= dustFloor) return "dust";'),

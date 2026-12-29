@@ -47,6 +47,12 @@ def payments_from_ops(network, tx_hash, ops, token="USDC"):
     return rows
 
 
+def read_json(r):
+    """The JSON body of an HTTP answer, plain or gzip (urllib does not unpack it by itself)."""
+    body = r.read()
+    return json.loads(gzip.decompress(body) if r.headers.get("Content-Encoding") == "gzip" else body)
+
+
 def get(url, tries=3, timeout=30):
     """GET a Horizon JSON document with a short retry (public Horizon rate-limits bursts).
 
@@ -56,8 +62,7 @@ def get(url, tries=3, timeout=30):
         try:
             req = urllib.request.Request(url, headers={"Accept": "application/json", "Accept-Encoding": "gzip"})
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                body = r.read()
-                return json.loads(gzip.decompress(body) if r.headers.get("Content-Encoding") == "gzip" else body)
+                return read_json(r)
         except Exception:  # noqa: BLE001
             if i == tries - 1:
                 raise

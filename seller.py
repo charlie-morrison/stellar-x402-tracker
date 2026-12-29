@@ -17,8 +17,9 @@ Then every settled payer gets one of three answers, from who created the two acc
 
   linked       the seller created the payer, the payer created the seller, or one account created both;
   not_linked   both creators are known and none of the above holds;
-  not_known    a creator could not be read: a contract (C...), an account Horizon shows no `create_account` for, or a
-               payer past --max-payers. Never counted as independent.
+  not_known    a creator could not be read: a contract (C...), an account Horizon shows no `create_account` for
+               (public Horizon's history starts on 21.11.2025, read 29.12.2026), or a payer past --max-payers. Never counted
+               as independent.
 
 The check looks one step back only: an account created through a middleman comes out as not_linked.
 Exit 0 ok · 2 not a G... account address · 3 Horizon unreachable · 4 no such account on this network.

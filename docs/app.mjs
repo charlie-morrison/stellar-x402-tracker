@@ -287,7 +287,7 @@ async function wallets() {
 
 const LINK_TEXT = { seller_created_payer: "no: the seller created this account",
   payer_created_seller: "no: this account created the seller", same_creator: "no: one account created both" };
-const STATE_TEXT = { not_linked: "no link found", not_known: "not known (creator not readable)" };
+const STATE_TEXT = { not_linked: "no link found", not_known: "not known: Horizon has no creation record of this account or of the seller" };
 
 // the seller check in words; every number comes from seller.report
 export function sellerText(r) {
@@ -297,7 +297,7 @@ export function sellerText(r) {
     ? `${n(r.settled, "payment")} submitted by a third account (${r.facilitator} by the known facilitator), ${r.settled_usdc} USDC, ${r.first.slice(0, 10)} to ${r.last.slice(0, 10)}, `
       + `from ${n(r.payers.length, "payer")}. ${r.linked.payments} (${r.linked.usdc} USDC) came from payers linked to the seller, `
       + `${r.not_linked.payments} (${r.not_linked.usdc} USDC) from ${n(r.not_linked.payers, "payer")} with no link found`
-      + (r.not_known.payments ? `, ${r.not_known.payments} from ${n(r.not_known.payers, "payer")} that could not be checked` : "") + "."
+      + (r.not_known.payments ? `, ${r.not_known.payments} from ${n(r.not_known.payers, "payer")} that could not be checked: public Horizon has no creation record of one side (a contract, or an account older than its history, which starts in November 2025)` : "") + "."
     : "No payment submitted by a third account, so none that looks like x402.";
   const apart = [[r.self, "from the seller to itself"],
     [r.dust, "under 0.001 USDC"], [r.payer_paid + r.seller_paid, "sent as an ordinary transaction by the payer or the seller"]]

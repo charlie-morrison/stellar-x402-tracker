@@ -19,6 +19,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from horizon import read_json
+
 API = "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources"
 STRKEY_VERSION = {"G": 6 << 3, "C": 2 << 3}  # account id, contract id
 
@@ -77,11 +79,12 @@ def render(network, payees, total, when):
 
 def get(url, tries=3, timeout=60, wait=2):
     """GET a JSON page with a short retry: a full crawl is about 60 requests and one reset must not end it."""
-    req = urllib.request.Request(url, headers={"User-Agent": "stellar-x402-tracker/0.1", "Accept": "application/json"})
+    req = urllib.request.Request(url, headers={"User-Agent": "stellar-x402-tracker/0.1", "Accept": "application/json",
+                                               "Accept-Encoding": "gzip"})
     for i in range(tries):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return json.load(r)
+                return read_json(r)
         except Exception:  # noqa: BLE001
             if i == tries - 1:
                 raise

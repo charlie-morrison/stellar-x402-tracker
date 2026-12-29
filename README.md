@@ -15,8 +15,9 @@ lets a wallet act on it:
 
 > **Correction, 26.12.2026.** Until then this page presented `GDNJXCKW…WWRL` as a seller that only pays itself. That was
 > wrong. The check counted a payment only when a known facilitator paid its fee, and this seller also runs its own relay. Now
-> the check counts payments through any third account, and since 29.12.2026 the daily history does too. This seller has 766: 370 from an account it created, and 396
-> (3.9110000 of 4.4480000 USDC) from 14 payers with no link found. The policy contract would pay it.
+> the check counts payments through any third account, and since 29.12.2026 the daily history does too. On 26.12 this seller
+> had 766: 370 from an account it created, and 396 (3.9110000 of 4.4480000 USDC) from 14 payers with no link found. The policy
+> contract would pay it.
 
 ```sh
 python3 gate.py --seller GCB5WZT5VCBBATGMQMTB6TLUXD6KQC6N5ITRWK3CCP4J3YOCE45FA2GO   # would the wallet pay? (no key needed)
@@ -149,7 +150,7 @@ What this does not do:
 - Someone who funds wallets through a middleman can still fake independent payers (see the limits of
   [the check](#check-one-seller)). It makes looking busy more expensive, not impossible.
 - A small group that pays many sellers counts as independent for each of them, and today
-  [three accounts make nearly all such payments](#payers-linked-to-their-seller). The owner can ask for more payers.
+  [three accounts make most of such payments](#payers-linked-to-their-seller). The owner can ask for more payers.
 - The contracts are tested, not audited.
 
 ## Why
@@ -161,7 +162,8 @@ A dashboard that counts transactions would have reported those as payments.
 Dune's agentic payments table covers x402 on Base, Polygon and Solana and MPP only on Tempo (its documentation, read
 18.12.2026), so Stellar is missing there. This tracker is not the only Stellar count, though. [AgentPulse](https://github.com/Emart29/agentpulse),
 another entry in the same hackathon, counts more than this tracker does: it also covers sellers outside the Bazaar,
-and it has found 45 MPP channels on mainnet since April (its site, 24.12.2026). What this tracker adds is the question behind the count: are the payers independent of the seller?
+and it has found 45 MPP channels on mainnet since April (its site, 24.12.2026). What this tracker adds is the question behind
+the count: are the payers independent of the seller?
 
 Others check a seller before paying it too. We read these on 26.12.2026:
 
@@ -226,7 +228,8 @@ One live run on mainnet (16.12.2026 12:46 UTC, the fee account's last 60 transac
 The Bazaar crawl the same day read 53,088 rows for a reported total of 52,545 and found 10 `stellar:pubnet` payees,
 none on testnet. The list grew while it was being read, and offset paging can then repeat or skip rows; payees are
 deduplicated, so a repeat is harmless, but a seller listed during the crawl can be missed until the next run. A second
-crawl on 22.12.2026 found the same 10 payees.
+crawl on 22.12.2026 found the same 10 payees. The crawl of 29.12.2026 (61,676 rows; about 2 minutes, because it now asks for gzip) found
+an eleventh, `GCZS3H7T…LN22`, and the list in `listed/` is from that crawl.
 
 ## Check one seller
 
@@ -241,7 +244,11 @@ asks Horizon who created each payer. Every payer gets one of three answers: `lin
 created the seller, or one account created both), `not_linked`, or `not_known`. A contract wallet is always `not_known`,
 because Horizon does not show its creator. The address does not have to be in the Bazaar.
 
-Five of the ten listed sellers, 26.12.2026:
+Public Horizon's history starts on 21.11.2025 (read 29.12.2026). An account created before that has no creation record there, so
+if the seller is that old, all its payers come out as `not_known`, and the guard and the policy refuse it. That is so for
+`GCZS3H7T…LN22`, listed since the end of December: 4 payments from 2 payers, all `not_known`. We do not guess here.
+
+Five of the listed sellers, 26.12.2026:
 
 - `GDNJXCKW…WWRL`: 766 payments; 396 from 14 payers with no link to the seller, 370 from one it created. 665 of them went
   through the seller's own relay (see [Who paid the fee](#who-paid-the-fee-sponsors-the-tracker-does-not-list)).
@@ -266,8 +273,8 @@ The command reads up to 5 pages of 200 operations (`--max-pages`), looks up the 
 past. `history.py` reads from the other side: for each Bazaar-listed seller it pages through
 `/accounts/<seller>/operations?join=transactions` (200 operations a request, each with its decoded transfers and
 its transaction) and keeps a row only if it is a successful contract call that moves **Circle's** USDC (issuer
-`GA5ZSEJY…KZVN`, not any asset named USDC) to that seller, in a transaction whose fee a third account paid: not the payer and not the seller. x402 facilitators submit
-payments this way, and `seller.py` counts by the same rule. A seller swapping on a DEX pays its own fee, so its swap output is
+`GA5ZSEJY…KZVN`, not any asset named USDC) to that seller, in a transaction whose fee a third account paid: not the payer and
+not the seller. x402 facilitators submit payments this way, and `seller.py` counts by the same rule. A seller swapping on a DEX pays its own fee, so its swap output is
 not counted. Cursors are saved after every page, so a rerun continues where the last one stopped, and rows keep the same
 `<tx>:<op>:<change>` keys as `index.py`.
 
