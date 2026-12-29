@@ -21,7 +21,7 @@ S2, P2, C2 = ("GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2",
               "GBCVQCNFWPM3GDO4GPT4YEQ42ZHPY67QTJA3WN5ERQIKQDXKBX62SLNJ", "GCSY7S")
 IND = "GCEOU7BS"  # an independent payer (its creator funded neither side)
 CONTRACT = "CCOEGPMGIO77TWTXNBAW47UGHQYLCMBWKJELZFIPN6H7NDCE3GVOLKDC"  # contract payer seen on mainnet 21.12.2026
-REAL = {SELLER: "GBN6I2F3", PAYER: SELLER, S2: C2, P2: C2, IND: "GBQXHYYF"}
+REAL = {SELLER: "GBN6I2F3", PAYER: SELLER, S2: C2, P2: C2, IND: "GBQXHYYF", "GIND2": "GIND2FUNDER"}
 LISTED = {SELLER, S2}
 
 
@@ -102,16 +102,32 @@ class Summary(unittest.TestCase):
         self.assertEqual(s["linked_units"], "0.0050000")
         self.assertEqual((s["independent"], s["independent_units"], s["independent_payers"]), (3, "0.0070000", 2))
         self.assertEqual(s["x402"], s["independent"] + sum(s["linked"].values()))
-        self.assertEqual(s["contract_payer_payments"], 0)
+        self.assertEqual((s["contract_payer_payments"], s["not_known"], s["not_known_payers"]), (0, 0, 0))
+
+    def test_unknown_creator_is_not_independent(self):
+        s = links.summarize(self.rows(), LISTED, dict(REAL, **{IND: None}))
+        self.assertEqual((s["not_known"], s["not_known_units"], s["not_known_payers"]), (2, "0.0060000", 1))
+        self.assertEqual((s["independent"], s["independent_payers"]), (1, 1))
+        self.assertEqual(s["x402"], s["independent"] + s["not_known"] + sum(s["linked"].values()))
+        s = links.summarize(self.rows() + [pay("u1:0:0", IND, S2)], LISTED, dict(REAL, **{IND: None}))
+        self.assertEqual((s["not_known"], s["not_known_payers"]), (3, 1))  # one payer, two sellers
+        # an unknown creator of the seller hides the answer for its payers too, unless one of them created it
+        s = links.summarize(self.rows(), LISTED, {k: v for k, v in REAL.items() if k != SELLER})
+        self.assertEqual((s["independent"], s["linked"]["seller_created_payer"]), (0, 3))
+
+    def test_by_known_facilitator(self):
+        fac = sorted(links.history.FACILITATORS[NET])[0]
+        a = classify.Payment(network=NET, tx="k1:0:0", payer=IND, payee=SELLER, amount=10_000, facilitator=fac)
+        self.assertEqual(links.summarize(self.rows() + [a], LISTED, REAL)["by_known_facilitator"], 1)
 
     def test_contract_payer(self):
-        # a contract payer stays independent (its link is not read) and is counted on its own;
+        # Horizon does not show who created a contract, so its payments are not known and are also counted on their own;
         # a contract on the seller side is not a contract payer
         extra = [pay("h1:0:0", CONTRACT, SELLER, 80_000), pay("h2:0:0", CONTRACT, SELLER, 80_000),
                  pay("h3:0:0", PAYER, "CSELLER")]
         s = links.summarize(self.rows() + extra, LISTED | {"CSELLER"}, dict(REAL, **{CONTRACT: None}))
-        self.assertEqual((s["x402"], s["independent"], s["contract_payer_payments"]), (10, 6, 2))
-        self.assertEqual(s["independent_units"], "0.0240000")
+        self.assertEqual((s["x402"], s["independent"], s["not_known"], s["contract_payer_payments"]), (10, 3, 3, 2))
+        self.assertEqual((s["independent_units"], s["not_known_payers"]), ("0.0070000", 2))
         self.assertEqual(links.summarize(self.rows() + extra + extra, LISTED | {"CSELLER"},
                                          dict(REAL, **{CONTRACT: None}))["contract_payer_payments"], 2)
 

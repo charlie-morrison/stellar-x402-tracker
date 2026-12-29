@@ -402,6 +402,28 @@ class OtherSellers(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "node not installed")
+class LinkText(unittest.TestCase):
+    """The page's sentence about links.py's daily JSON: every payment is in exactly one group, and an older file still reads."""
+    NEW = {"x402": 20, "by_known_facilitator": 6, "independent": 12, "independent_units": "0.0120000", "independent_payers": 4,
+           "independent_by_payer": [{"payments": n} for n in (6, 3, 2, 1)], "linked": {"a": 4, "b": 1}, "linked_units": "0.0050000",
+           "not_known": 3, "not_known_units": "0.0030000"}
+
+    def test_sentence(self):
+        one = dict(self.NEW, not_known=1, independent_payers=1, independent_by_payer=[{"payments": 12}])
+        old = {k: v for k, v in self.NEW.items() if not k.startswith(("not_known", "by_known"))}
+        new, single, before = js({"op": "linktext", "files": [self.NEW, one, old]})
+        self.assertEqual(new, "Of 20 x402 payments in the history (6 through the facilitator below, 14 through other relays), "
+                         "12 (0.0120000 USDC) come from 4 independent payers, and the three busiest of them made 11; "
+                         "5 (0.0050000 USDC) come from payers linked to their seller by account creation; for 3 payments "
+                         "(0.0030000 USDC) Horizon does not show who created one of the two sides, so we claim nothing")
+        self.assertIn("come from 1 independent payer; 5 (", single)
+        self.assertIn("; for 1 payment (", single)
+        self.assertTrue(before.startswith("Of 20 x402 payments in the history, 12 ("))
+        self.assertNotIn("undefined", before)
+        self.assertNotIn("claim nothing", before)
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
 class ParityGate(unittest.TestCase):
     SELLERS = [test_gate.GOOD, test_gate.LINKED, test_gate.UNKNOWN]
 

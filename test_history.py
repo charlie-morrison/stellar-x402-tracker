@@ -9,7 +9,9 @@ import shutil
 import tempfile
 import unittest
 
+import feepayers
 import history
+import seller
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NET = "stellar:pubnet"
@@ -38,7 +40,7 @@ class Rows(unittest.TestCase):
         swap = [r for r in recs if r["type"] == "invoke_host_function" and r["transaction"]["fee_account"] == PAYEE]
         self.assertEqual(len(swap), 1)
         self.assertEqual(history.rows_from_payee_ops(NET, PAYEE, swap, FAC), [])
-        # the same swap, if a facilitator had paid its fee, carries one USDC transfer to the payee
+        # the swap carries one USDC transfer to the payee, so only the fee payer keeps it out
         self.assertEqual(len(history.rows_from_payee_ops(NET, PAYEE, swap, {PAYEE})), 1)
 
     def test_filters(self):
@@ -55,8 +57,25 @@ class Rows(unittest.TestCase):
         self.assertEqual(one(lambda r: r["asset_balance_changes"][0].update(asset_code="EURC")), [])
         self.assertEqual(one(lambda r: r["asset_balance_changes"][0].update(type="mint")), [])
         self.assertEqual(one(lambda r: r["asset_balance_changes"][0].update(to="GSOMEONEELSE")), [])
-        self.assertEqual(len(one(lambda r: r["transaction"].pop("fee_account"))), 0)  # source pays: not a facilitator
+        payer = base["asset_balance_changes"][0]["from"]
+        self.assertEqual(one(lambda r: r["transaction"].update(fee_account=payer)), [])  # the payer sent it himself
+        self.assertEqual(one(lambda r: r["transaction"].update(fee_account=PAYEE)), [])  # the seller sent it
+        self.assertEqual(one(lambda r: r.pop("transaction")), [])  # nobody named: not counted
+        relay = one(lambda r: r["transaction"].update(fee_account="GSOMERELAY"))  # a relay nobody listed counts
+        self.assertEqual([p.facilitator for p, _ in relay], ["GSOMERELAY"])
+
+        def source_pays(r):  # no fee account named: the source account paid
+            r["transaction"].pop("fee_account")
+            r["transaction"]["source_account"] = payer
+        self.assertEqual(one(source_pays), [])
         self.assertEqual(history.rows_from_payee_ops("stellar:testnet", PAYEE, [base], FAC), [])  # mainnet issuer
+
+    def test_same_rule_as_the_seller_check(self):
+        for fee in ("GFAC", "GRELAY", "GPAYER", "GSELLER", ""):
+            for sender in ("GPAYER", "GFAC"):
+                kind = feepayers.fee_kind(fee, sender, "GSELLER", {"GFAC"})
+                self.assertEqual(history.third_party(fee, sender, "GSELLER", {"GFAC"}),
+                                 bool(fee) and kind in seller.SETTLED, (fee, sender))
 
     def test_op_index_matches_index_py_keys(self):
         path = glob.glob(os.path.join(HERE, "fixtures", "testnet-ops-*.json"))[0]
@@ -148,6 +167,28 @@ class Crawl(unittest.TestCase):
             self.assertEqual(len(f.readlines()), 8)
         with open(os.path.join(d, "daily.json")) as f:
             self.assertEqual(sum(s["x402"] for s in json.load(f).values()), 8)
+
+    def test_cursors_of_another_rule_are_read_again(self):
+        # 29.12.2026: the rule began to count every relay; a cursor saved before it would hide the older payments
+        recs, d = page(), os.path.join(self.dir, "stellar-pubnet")
+        relayed = [r for r in recs if r["type"] == "invoke_host_function" and r["transaction"]["fee_account"] in FAC]
+        relayed[0]["transaction"]["fee_account"] = "GSOMERELAY"
+        get, calls = self.fake(recs, 200)
+        os.makedirs(d)
+        with open(os.path.join(d, "payments.jsonl"), "w") as f:  # what the old rule had kept: seven of the eight
+            for p, at in history.rows_from_payee_ops(NET, PAYEE, recs, FAC):
+                if p.facilitator in FAC:
+                    f.write(json.dumps(dict(vars(p), at=at)) + "\n")
+        for old_rule in ({}, {"_rule": "something else"}):
+            with open(os.path.join(d, "cursors.json"), "w") as f:
+                json.dump(dict(old_rule, **{PAYEE: recs[-1]["paging_token"]}), f)
+            history.crawl(NET, {PAYEE}, self.dir, get=get, pause=0)
+            self.assertNotIn("cursor=", calls[-1])
+            self.assertEqual(len(history.load_rows(os.path.join(d, "payments.jsonl"))), 8)
+        with open(os.path.join(d, "cursors.json")) as f:
+            self.assertEqual(json.load(f), {"_rule": history.RULE, PAYEE: recs[-1]["paging_token"]})
+        history.crawl(NET, {PAYEE}, self.dir, get=get, pause=0)
+        self.assertIn("cursor=", calls[-1])  # same rule: continues
 
     def test_horizon_error_keeps_cursor_and_daily(self):
         recs = page()

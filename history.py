@@ -11,11 +11,14 @@ A row is kept only if all of these hold (anything else is not an x402 payment we
   - a successful `invoke_host_function` operation,
   - a `transfer` of USDC from the network's real USDC issuer (Circle), not any asset that calls itself USDC,
   - to the listed payee,
-  - in a transaction whose fee was paid by a known facilitator (a seller swapping on a DEX pays its own fee).
+  - in a transaction whose fee a third account paid: a known facilitator or any other relay, not the payer and not the
+    seller (a seller swapping on a DEX pays its own fee). seller.py counts by the same rule. Until 29.12.2026 only the
+    known facilitator counted here, which left out more than half of the payments: one seller runs its own relay.
 Row keys are `<tx>:<op index>:<change index>`, the same keys index.py builds, so the two never double count.
 
 State lives in `<data>/<network>/`: `cursors.json` (last paging token per payee), `payments.jsonl` (one row per
-line) and `daily.json` (classify.summarize per UTC day). A rerun continues from the cursors.
+line) and `daily.json` (classify.summarize per UTC day). A rerun continues from the cursors; cursors saved under another
+counting rule (`_rule`) are dropped, so every seller is read again from its first operation.
 Exit 0 ok · 3 Horizon unreachable (cursors saved up to the last full page).
 """
 import argparse
@@ -32,11 +35,18 @@ FACILITATORS = {"stellar:pubnet": {"GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG6
                 "stellar:testnet": {"GC6CSXBV4C6RL3HEDTW57KXYXSSXKAWKGYDEOSATXM3XNKXSR2VRYN3K",
                                     "GC5OLUZ4WANPN6VT7YGTK2SRMZG762KOVKJXHWIO4K57UBASO2FMNRET"}}
 PAGE = 200
+RULE = "fee paid by a third account"  # kept in cursors.json: a page read under another rule must be read again
 
 
 def op_index(op_id):
     """Horizon operation ids are TOIDs: the low 12 bits are the operation's 1-based place in its transaction."""
     return (int(op_id) & 0xFFF) - 1
+
+
+def third_party(fee_payer, sender, payee, facilitators):
+    """Did a third account submit the transfer? The same answer as feepayers.fee_kind() in seller.SETTLED; a fee payer
+    Horizon did not name is not counted."""
+    return bool(fee_payer) and (fee_payer in facilitators or fee_payer not in (sender, payee))
 
 
 def rows_from_payee_ops(network, payee, records, facilitators):
@@ -47,11 +57,10 @@ def rows_from_payee_ops(network, payee, records, facilitators):
             continue
         tx = op.get("transaction") or {}
         payer_of_fee = tx.get("fee_account") or tx.get("source_account", "")
-        if payer_of_fee not in facilitators:
-            continue
         for j, ch in enumerate(op.get("asset_balance_changes") or []):
             if (ch.get("type") != "transfer" or ch.get("asset_code") != "USDC"
-                    or ch.get("asset_issuer") != USDC_ISSUER[network] or ch.get("to") != payee):
+                    or ch.get("asset_issuer") != USDC_ISSUER[network] or ch.get("to") != payee
+                    or not third_party(payer_of_fee, ch.get("from"), payee, facilitators)):
                 continue
             p = classify.Payment(network=network, tx=f"{op['transaction_hash']}:{op_index(op['id'])}:{j}",
                                  payer=ch["from"], payee=payee, amount=horizon.amount_units(ch["amount"]),
@@ -103,7 +112,12 @@ def crawl(network, payees, data_dir, max_pages=50, get=horizon.get, pause=0.3):
     d = os.path.join(data_dir, network.replace(":", "-"))
     os.makedirs(d, exist_ok=True)
     cpath, rpath = os.path.join(d, "cursors.json"), os.path.join(d, "payments.jsonl")
-    cursors = json.load(open(cpath)) if os.path.exists(cpath) else {}
+    cursors = {}
+    if os.path.exists(cpath):
+        with open(cpath) as f:
+            cursors = json.load(f)
+    if cursors.pop("_rule", None) != RULE:
+        cursors = {}
     known = {p.tx for p, _ in load_rows(rpath)}
     base, facs = horizon.HORIZON[network], FACILITATORS[network]
     new, pages, complete = 0, 0, True
@@ -128,7 +142,7 @@ def crawl(network, payees, data_dir, max_pages=50, get=horizon.get, pause=0.3):
                 if recs:
                     cursors[payee] = recs[-1]["paging_token"]
                     with open(cpath, "w") as f:
-                        json.dump(cursors, f, indent=1, sort_keys=True)
+                        json.dump(dict(cursors, _rule=RULE), f, indent=1, sort_keys=True)
                 if len(recs) < PAGE:
                     break
                 time.sleep(pause)

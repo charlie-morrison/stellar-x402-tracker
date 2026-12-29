@@ -77,9 +77,16 @@ MUTANTS = [
     ('js: payer/payee swapped', 'docs/tracker.mjs', 'payer: ch.from, payee: ch.to,', 'payer: ch.to, payee: ch.from,'),
     ('js: facilitator lost', 'docs/tracker.mjs', 'facilitator: op.source_account || ""', 'facilitator: ""'),
     ('js: comment lines kept', 'docs/tracker.mjs', '.filter((x) => x && !x.startsWith("#"))', '.filter((x) => x)'),
-    ('history: issuer unchecked', 'history.py', ' or ch.get("asset_issuer") != USDC_ISSUER[network] or ch.get("to") != payee):', ' or ch.get("to") != payee):'),
-    ('history: payee unchecked', 'history.py', ' or ch.get("to") != payee):', '):'),
-    ('history: any fee payer', 'history.py', 'if payer_of_fee not in facilitators:\n            continue', 'if False:\n            continue'),
+    ('history: issuer unchecked', 'history.py', ' or ch.get("asset_issuer") != USDC_ISSUER[network] or ch.get("to") != payee', ' or ch.get("to") != payee'),
+    ('history: payee unchecked', 'history.py', ' or ch.get("to") != payee\n', '\n'),
+    ('history: any fee payer', 'history.py', 'or not third_party(payer_of_fee, ch.get("from"), payee, facilitators)):', '):'),
+    ('history: only listed facilitators', 'history.py', 'and (fee_payer in facilitators or fee_payer not in (sender, payee))', 'and fee_payer in facilitators'),
+    ('history: payer submits', 'history.py', 'fee_payer not in (sender, payee)', 'fee_payer != payee'),
+    ('history: seller submits', 'history.py', 'fee_payer not in (sender, payee)', 'fee_payer != sender'),
+    ('history: facilitator paying is not settled', 'history.py', '(fee_payer in facilitators or fee_payer not in (sender, payee))', '(fee_payer not in (sender, payee))'),
+    ('history: unnamed fee payer counts', 'history.py', 'return bool(fee_payer) and', 'return'),
+    ('history: old-rule cursors kept', 'history.py', 'if cursors.pop("_rule", None) != RULE:', 'if cursors.pop("_rule", None) and False:'),
+    ('history: rule not saved', 'history.py', 'json.dump(dict(cursors, _rule=RULE), f', 'json.dump(cursors, f'),
     ('history: fee payer = source', 'history.py', 'payer_of_fee = tx.get("fee_account") or tx.get("source_account", "")', 'payer_of_fee = tx.get("source_account", "")'),
     ('history: failed op kept', 'history.py', 'or not op.get("transaction_successful"):', 'or False:'),
     ('history: any op type', 'history.py', 'if op.get("type") != "invoke_host_function" or', 'if False or'),
@@ -198,6 +205,11 @@ MUTANTS = [
     ('links: payer list names the payer', 'links.py', 'w["sellers"].add(p.payee)', 'w["sellers"].add(p.payer)'),
     ('links: payer list lightest first', 'links.py', 'key=lambda w: (-w["payments"],', 'key=lambda w: (w["payments"],'),
     ('links: payer list counts nothing', 'links.py', 'w["payments"] += 1', 'pass'),
+    ('links: unknown creator is independent', 'links.py', 'if kind is None and (creators.get(p.payer) is None or creators.get(p.payee) is None):', 'if False:'),
+    ('links: seller creator unknown', 'links.py', '(creators.get(p.payer) is None or creators.get(p.payee) is None):', '(creators.get(p.payer) is None):'),
+    ('links: unknown volume lost', 'links.py', 'out["not_known_units"] += p.amount', 'pass'),
+    ('links: unknown payers from seller', 'links.py', 'out["not_known_payers"].add(p.payer)', 'out["not_known_payers"].add(p.payee)'),
+    ('links: every relay is the known one', 'links.py', 'if p.facilitator in history.FACILITATORS[p.network]:', 'if True:'),
     ('links: cache ignored', 'links.py', 'if a in cache:', 'if False:'),
     ('links: pairs lightest first', 'links.py', 'key=lambda r: (-r["payments"],', 'key=lambda r: (r["payments"],'),
     ('links: contract asks Horizon', 'links.py', 'if account.startswith("C"):  # contract', 'if False:  # contract'),
@@ -296,6 +308,10 @@ MUTANTS = [
     ("js-seller: any first operation", "docs/seller.mjs", 'recs[0].type === "create_account" && recs[0].account === account ?', 'true ?'),
     ("js-seller: cut crawl called complete", "docs/seller.mjs", 'if (recs.length < PAGE) complete = true;', 'complete = true;'),
     ("js-seller: payer cap ignored", "docs/seller.mjs", '.slice(0, maxPayers)', ''),
+    ("js-app: unknown payers left out", "docs/app.mjs", "(l.not_known ? ", "(false ? "),
+    ("js-app: old file prints undefined", "docs/app.mjs", '(l.by_known_facilitator === undefined ? "" :', '(false ? "" :'),
+    ("js-app: relays are all payments", "docs/app.mjs", "${l.x402 - l.by_known_facilitator} through other relays", "${l.x402} through other relays"),
+    ("js-app: top three are all payers", "docs/app.mjs", ".slice(0, 3).reduce((x, w)", ".reduce((x, w)"),
     ("js-seller: this seller counted as other", "docs/seller.mjs", '.filter((s) => s !== address)', ''),
     ("js-seller: first payer's sellers", "docs/seller.mjs", '.find((r) => r.payer === payer)', '.find((r) => true)'),
     ("js-seller: checksum skipped", "docs/seller.mjs", 'return strkey(V_ACCOUNT, raw.slice(1, 33)) === addr;', 'return true;'),
@@ -406,7 +422,7 @@ TESTS = {"classify.py": "test_classify.py", "horizon.py": "test_horizon.py", "ba
          "archive.py": "test_archive.py", "feepayers.py": "test_feepayers.py", "links.py": "test_links.py", "mpp_operators.py": "test_mpp_operators.py",
          "wallets.py": "test_wallets.py", "seller.py": "test_seller.py", "docs/seller.mjs": "test_parity.py",
          "onchain.py": "test_onchain.py", "gate.py": "test_gate.py",
-         "docs/gate.mjs": "test_parity.py", "docs/guard.mjs": "test_guard.mjs"}
+         "docs/gate.mjs": "test_parity.py", "docs/guard.mjs": "test_guard.mjs", "docs/app.mjs": "test_parity.py"}
 
 
 # No .pyc files: Python trusts one when the source's size and its mtime in whole seconds match. A mutant that keeps the
@@ -435,7 +451,7 @@ def copy_to(root):
     for f in FILES:
         shutil.copy(HERE / f, root / f)
     (root / "docs").mkdir()
-    for f in ("tracker.mjs", "mpp.mjs", "seller.mjs", "gate.mjs", "guard.mjs"):
+    for f in ("tracker.mjs", "mpp.mjs", "seller.mjs", "gate.mjs", "guard.mjs", "app.mjs"):
         shutil.copy(HERE / "docs" / f, root / "docs" / f)
     for f in CONTRACT_FILES:
         (root / "contracts" / f).parent.mkdir(parents=True)

@@ -129,9 +129,9 @@ async function history() {
       daily = await getJSON(DAILY[0]);
     } catch {
       daily = await getJSON(DAILY[1]);
-      from = "main, 17.12 copy";
+      from = "main, 29.12 copy";
     }
-    const days = Object.keys(daily).sort();
+    const days = Object.keys(daily).filter((d) => daily[d].x402).sort();
     const ms = months(daily);
     const total = ms.reduce((a, [, c]) => a + c, 0);
     const vol = ms.reduce((a, [, , v]) => a + v, 0n);
@@ -219,22 +219,26 @@ async function archive() {
   }
 }
 
+// links.py's daily JSON in one sentence; `not_known` and `by_known_facilitator` are absent from files written before 29.12.2026
+export function linkText(l) {
+  const top = (l.independent_by_payer || []).slice(0, 3).reduce((x, w) => x + w.payments, 0);
+  const linked = Object.values(l.linked).reduce((x, y) => x + y, 0);
+  return `Of ${l.x402} x402 payments in the history`
+    + (l.by_known_facilitator === undefined ? "" : ` (${l.by_known_facilitator} through the facilitator below, `
+      + `${l.x402 - l.by_known_facilitator} through other relays)`)
+    + `, ${l.independent} (${l.independent_units} USDC) come from ${plural(l.independent_payers, "independent payer")}`
+    + (l.independent_payers > 3 && top ? `, and the three busiest of them made ${top}` : "")
+    + `; ${linked} (${l.linked_units} USDC) come from payers linked to their seller by account creation`
+    + (l.not_known ? `; for ${plural(l.not_known, "payment")} (${l.not_known_units} USDC) Horizon does not show who created `
+      + "one of the two sides, so we claim nothing" : "");
+}
+
 // links.py and feepayers.py output from the daily Action: shown as written, nothing is added to the x402 numbers
 async function checks() {
   const why = (e) => (e.name === "AbortError" ? "timed out" : e.message);
   let a, b;
   try {
-    const l = await getJSON(CHECKS.links);
-    const top = (l.independent_by_payer || []).slice(0, 3).reduce((x, w) => x + w.payments, 0);
-    const linked = Object.values(l.linked).reduce((x, y) => x + y, 0);
-    a = `Of ${l.x402} x402 payments in the history, ${linked} (${l.linked_units} USDC) come from payers linked to their `
-      + `seller by account creation; ${l.independent} (${l.independent_units} USDC) come from `
-      + plural(l.independent_payers, "independent payer")
-      + (l.contract_payer_payments
-        ? ` (${l.contract_payer_payments} of these payments `
-          + (l.contract_payer_payments === 1 ? "comes from a contract address" : "come from contract addresses")
-          + ", whose creator Horizon does not show)" : "")
-      + (l.independent_payers > 3 && top ? `; the three busiest made ${top} of these payments` : "");
+    a = linkText(await getJSON(CHECKS.links));
   } catch (e) {
     a = `Linked payers: could not load (${why(e)})`;
   }
@@ -242,7 +246,8 @@ async function checks() {
     const f = await getJSON(CHECKS.fees);
     const t = f.totals || {};
     b = `USDC transfers into the listed sellers by who paid the fee: known facilitator ${t.facilitator || 0}, `
-      + `other sponsors ${t.other_sponsor || 0}, the payer ${t.payer_paid || 0}, the seller ${t.seller_paid || 0}`
+      + `other relays ${t.other_sponsor || 0} (both count as x402), the payer ${t.payer_paid || 0}, `
+      + `the seller ${t.seller_paid || 0} (not counted)`
       + (f.complete ? "" : " (crawl incomplete)");
   } catch (e) {
     b = `Fee payers: could not load (${why(e)})`;

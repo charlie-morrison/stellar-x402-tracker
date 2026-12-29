@@ -15,7 +15,7 @@ lets a wallet act on it:
 
 > **Correction, 26.12.2026.** Until then this page presented `GDNJXCKW…WWRL` as a seller that only pays itself. That was
 > wrong. The check counted a payment only when a known facilitator paid its fee, and this seller also runs its own relay. Now
-> the check counts payments through any third account. This seller has 766: 370 from an account it created, and 396
+> the check counts payments through any third account, and since 29.12.2026 the daily history does too. This seller has 766: 370 from an account it created, and 396
 > (3.9110000 of 4.4480000 USDC) from 14 payers with no link found. The policy contract would pay it.
 
 ```sh
@@ -160,9 +160,8 @@ A dashboard that counts transactions would have reported those as payments.
 
 Dune's agentic payments table covers x402 on Base, Polygon and Solana and MPP only on Tempo (its documentation, read
 18.12.2026), so Stellar is missing there. This tracker is not the only Stellar count, though. [AgentPulse](https://github.com/Emart29/agentpulse),
-another entry in the same hackathon, counts more than this tracker does: it also covers sellers outside the Bazaar and
-relayers this tracker does not list, and it has found 45 MPP channels on mainnet since April (its site, 24.12.2026). What
-this tracker adds is the question behind the count: are the payers independent of the seller?
+another entry in the same hackathon, counts more than this tracker does: it also covers sellers outside the Bazaar,
+and it has found 45 MPP channels on mainnet since April (its site, 24.12.2026). What this tracker adds is the question behind the count: are the payers independent of the seller?
 
 Others check a seller before paying it too. We read these on 26.12.2026:
 
@@ -267,9 +266,10 @@ The command reads up to 5 pages of 200 operations (`--max-pages`), looks up the 
 past. `history.py` reads from the other side: for each Bazaar-listed seller it pages through
 `/accounts/<seller>/operations?join=transactions` (200 operations a request, each with its decoded transfers and
 its transaction) and keeps a row only if it is a successful contract call that moves **Circle's** USDC (issuer
-`GA5ZSEJY…KZVN`, not any asset named USDC) to that seller, in a transaction whose fee the facilitator paid. A seller
-swapping on a DEX pays its own fee, so its swap output is not counted. Cursors are saved after every page, so a rerun
-continues where the last one stopped, and rows keep the same `<tx>:<op>:<change>` keys as `index.py`.
+`GA5ZSEJY…KZVN`, not any asset named USDC) to that seller, in a transaction whose fee a third account paid: not the payer and not the seller. x402 facilitators submit
+payments this way, and `seller.py` counts by the same rule. A seller swapping on a DEX pays its own fee, so its swap output is
+not counted. Cursors are saved after every page, so a rerun continues where the last one stopped, and rows keep the same
+`<tx>:<op>:<change>` keys as `index.py`.
 
 ```sh
 python3 history.py --network stellar:pubnet --listed listed/listed-stellar-pubnet.txt --data data
@@ -278,7 +278,16 @@ python3 history.py --network stellar:pubnet --listed listed/listed-stellar-pubne
 It writes `data/stellar-pubnet/payments.jsonl`, `daily.json` (one summary per UTC day) and `cursors.json`. The live
 page shows the committed `daily.json` by month.
 
-First full run, 17.12.2026 (16 requests, about 50 s): **503 x402 payments, 2.6450000 USDC**, on 93 days from
+Recount of 29.12.2026 (17 requests): **1,291 x402 payments, 7.1755000 USDC**, on 168 days from 04.07.2026 to 29.12.2026, plus 5
+self-transfers kept apart. 8 of the 10 listed sellers were ever paid. 583 of the payments went through the known facilitator
+`GA5SXMFJ…IF3M` and 708 through three other relays. By month: July 88, August 52, September 101, October 311, November 467,
+December (to the 29th) 272.
+
+Until that day the history counted only what the known facilitator submitted, so it missed more than half of the payments. The first
+run below used that older rule. `cursors.json` now names the rule it was read under; when the rule changes, every seller is read
+again from its first operation.
+
+First full run, 17.12.2026, older rule (16 requests, about 50 s): **503 x402 payments, 2.6450000 USDC**, on 93 days from
 04.07.2026 to 17.12.2026, plus 4 self-transfers kept apart. 7 of the 10 listed sellers were ever paid, by 7 payers,
 and three payers made 488 of the 503 payments. No payer was a contract (smart) account. By month: July 88, August 11,
 September 1, October 59, November 279, December (to the 17th) 65. The two readers agree: all 18 confirmed x402
@@ -286,15 +295,14 @@ payments that `index.py` found in the fee account's last 30 transactions are in 
 
 ## Who paid the fee: sponsors the tracker does not list
 
-The x402 numbers above count a transfer only when a known facilitator paid its fee. `feepayers.py` measures what
-that leaves out. It reads the same sellers' operations and sorts every Circle-USDC transfer into them by who paid
-the transaction fee:
+A payment counts as x402 when a third account paid its fee. `feepayers.py` shows who those accounts are. It reads the same
+sellers' operations and sorts every Circle-USDC transfer into them by who paid the transaction fee:
 
-- `facilitator`: a known facilitator. These are the transfers already counted as x402.
-- `other_sponsor`: a third account, neither the sender nor the seller. The transaction has the same shape as an x402
-  settlement (someone else submits a `transfer` the payer authorized), but nothing names that account a
-  facilitator, so it is shown here and kept out of the x402 numbers.
-- `payer_paid` and `seller_paid`: the sender or the seller paid its own fee.
+- `facilitator`: a known facilitator.
+- `other_sponsor`: any other third account, neither the sender nor the seller. The transaction has the same shape as an x402
+  settlement (someone else submits a `transfer` the payer authorized), but nothing names that account a facilitator, so it
+  gets its own line here. The history and the seller check count both kinds.
+- `payer_paid` and `seller_paid`: the sender or the seller paid its own fee. These are not counted as x402.
 
 ```sh
 python3 feepayers.py --network stellar:pubnet --listed listed/listed-stellar-pubnet.txt
@@ -313,48 +321,42 @@ Measured 20.12.2026 (all 10 listed sellers, 16 requests): 1,190 USDC transfers i
 but it is not a third-party facilitator. Stellar records who created every account: `GD6ZLGJJ…ZZSD` was created
 on 13.08.2026 by its busiest payer, `GBA2DDJ4…Y6O4`, and that payer was created on 08.07.2026 by the seller itself,
 `GDNJXCKW…WWRL`. Four minutes after `GD6ZLGJJ…ZZSD` appeared, the seller's own creator `GBN6I2F3…J7XS` sent it
-3 XLM. So the largest unlisted sponsor is the seller's own relay, and its traffic stays out of the x402 numbers.
+3 XLM. So the largest unlisted sponsor is the seller's own relay.
 
 A relay run by the seller does not make its payers fake. We checked them on 26.12.2026: of 665 transfers through it, 269 came
-from `GBA2DDJ4…Y6O4` and 396 from 14 payers with no link to the seller. The seller check counts all of them. The daily x402
-history below counts only the known facilitator's transfers, so it leaves them out.
-
-The next section runs the same check on the x402 history itself.
+from `GBA2DDJ4…Y6O4`, which the seller created, and 396 from 14 payers with no link to the seller. That is why we count the
+payments and then look at the payers.
 
 ## Payers linked to their seller
 
 Every Stellar account begins with a `create_account` operation that names who funded it. `links.py` uses that to
 check the x402 history for payers that are not independent of their seller. A payer and a seller are linked when
 the seller created the payer, the payer created the seller, or one account created both. Often that is a seller
-testing its own endpoint. A link proves nothing on its own, but it is not outside demand either, so the history
-is reported both ways.
+testing its own endpoint. A link proves nothing on its own, but it is not outside demand either, so every payment gets
+one of the seller check's three answers: linked, independent, or not known when Horizon does not show who created one side.
 
 ```sh
 python3 links.py --network stellar:pubnet --data data --listed listed/listed-stellar-pubnet.txt
 ```
 
-Run on 20.12.2026 over the `data` branch history (511 x402 payments, 2.6590000 USDC, up to 19.12):
+Run on 29.12.2026 over the recounted history (1,291 x402 payments, 7.1755000 USDC):
 
-- 116 payments (0.3440000 USDC) are linked. 111 come from payers the seller created, 101 of them from
-  `GBA2DDJ4…Y6O4` to `GDNJXCKW…WWRL`. The other 5 are between two accounts with the same creator.
-- 395 payments (2.3150000 USDC) are independent, and they came from only 3 payers.
+- 888 payments (6.5095000 USDC) are independent. They came from 15 payers.
+- 402 payments (0.6580000 USDC) are linked. 393 come from payers the seller created, 376 of them from
+  `GBA2DDJ4…Y6O4` to `GDNJXCKW…WWRL`. The other 9 are between accounts with the same creator.
+- 1 payment (0.0080000 USDC) is not known. It came from a contract.
 
 It reads one Horizon request per account and caches the creators in `creators.json` next to the history.
 
 A contract address (`C…`, such as a smart account) has no `create_account`, and Horizon answers
-`/accounts/C…/operations` with HTTP 400. `links.py` does not ask Horizon about contracts. Their payments stay among
-the independent ones, because their link is never read, and `contract_payer_payments` counts them separately. The
-first contract payer appeared on 21.12.2026: `CCOEGPMG…LKDC` paid 0.0080000 USDC to `GCKTH26V…BU2L` (tx
-`41e289aa…2888`, fee paid by the known facilitator). That day the daily Action stopped on the 400 until this was
-fixed. The fixed Action's run on 21.12.2026 at 15:15 UTC counted 520 x402 payments (2.6890000 USDC). 116 are linked
-(0.3440000 USDC), the same as on 20.12. The other 404 (2.3450000 USDC) come from 4 payers, and one of them is that
-contract.
+`/accounts/C…/operations` with HTTP 400. `links.py` does not ask Horizon about contracts. Their payments are `not_known`, and
+`contract_payer_payments` counts them. The first contract payer appeared on 21.12.2026: `CCOEGPMG…LKDC` paid 0.0080000 USDC
+to `GCKTH26V…BU2L` (tx `41e289aa…2888`, fee paid by the known facilitator).
 
-**Independent of the seller does not mean a crowd.** On 27.12.2026 the history held 581 x402 payments (2.9010000 USDC),
-122 linked and 459 independent. The same three accounts made 456 of those 459, and each of them pays several listed
-sellers: `GCEOU7BS…KX7C` 235 payments to 6 sellers, `GCKTH26V…BU2L` 184 to 5, `GBCVQCNF…SLNJ` 37 to 3. The second one is
-a listed seller itself. `links.py` lists them under `independent_by_payer`, and the seller check on the page says how many
-other listed sellers each payer pays. They may be buyers, a crawler, or builders trying each other's services; the ledger does not say.
+**Independent of the seller does not mean a crowd.** Three accounts made 811 of the 888 independent payments: `GCEOU7BS…KX7C`
+510 to 8 sellers, `GCKTH26V…BU2L` 212 to 7, and `GA5WN2JB…IUA3` 89, all to `GDNJXCKW…WWRL`. The second one is a listed seller
+itself. `links.py` lists every payer under `independent_by_payer`, and the seller check on the page says how many other listed
+sellers each payer pays. They may be buyers, a crawler, or builders trying each other's services; the ledger does not say.
 We also followed the creators of these payers and sellers for up to four steps and found no further link, but for most
 of them public Horizon shows only the first step.
 
@@ -560,7 +562,7 @@ registry. `test_onchain.py` also compares the record's fields and the batch limi
 `test_guard.mjs` checks the hook on the same saved contract answers and on made-up Horizon pages, and compares its decisions with
 the deployed policy's own.
 
-Status on 28.12.2026: all fifteen Python test files and `test_guard.mjs` pass, and 359/359 mutants are caught. They run on GitHub on every
+Status on 29.12.2026: all fifteen Python test files and `test_guard.mjs` pass, and 375/375 mutants are caught. They run on GitHub on every
 push (`.github/workflows/tests.yml`), the contract tests whenever `contracts/` changes (`contracts.yml`), and the testnet purchase above
 weekly and whenever the hook changes (`guard-demo.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
@@ -572,14 +574,13 @@ numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.06
   sellers, so most pass. The owner can ask for more: with 5, `GBIX2M7H…OAFI` (4 payers) would be refused and
   `GDNJXCKW…WWRL` (14) would pass. A new honest seller nobody has paid yet is refused at any setting above 0.
 - The live part reads the latest transactions only (30 by default, up to 100 with `?limit=100`). The history is as
-  fresh as the daily Action's last run (on the `data` branch; `main` keeps the 17.12 copy as a fallback).
+  fresh as the daily Action's last run (on the `data` branch; `main` keeps the 29.12 copy as a fallback).
 - The history counts only the listed sellers, so x402 sellers missing from the Bazaar are not in it. Their payments
   still appear in the live part, labelled `relay`.
-- It counts as x402 only what a known facilitator relayed. `feepayers.py` shows what else reaches the listed sellers:
-  on 20.12.2026 three unlisted fee sponsors had paid for 669 transfers, against 518 by the known one, and the
-  largest of them (645) turned out to be the seller's own relay. The seller check counts these payments, the history does not.
+- Any third account that submits a USDC transfer to a listed seller counts as a relay, whether or not somebody calls it a
+  facilitator. The chain does not mark x402, so a transfer relayed for another reason would be counted too.
 - A payer linked to its seller by account creation is still counted as x402 in the history and on the page;
-  `links.py` gives the independent count next to it (395 of 511 on 20.12.2026).
+  `links.py` gives the independent count next to it (888 of 1,291 on 29.12.2026).
 - One smart account has paid a listed seller so far. `wallets.py` recognises OpenZeppelin-style accounts; any other
   contract payer is reported as `not_readable`, never guessed.
 - The contracts are on testnet only. Stellar resets testnet from time to time, which wipes them.

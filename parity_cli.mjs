@@ -4,7 +4,7 @@
 // {"op":"amounts","texts":[...]}                                              -> units as strings, or "ERR"
 // {"op":"ops","network":"...","tx":"...","ops":[...]}                         -> rows (amount as string)
 // {"op":"fmt","units":[...]} -> fmtAmount strings · {"op":"listed","text":"..."} -> sorted payees
-// {"op":"months","daily":{...}} -> [[month, count, volume]]
+// {"op":"months","daily":{...}} -> [[month, count, volume]] · {"op":"linktext","files":[links.py JSON, ...]} -> sentences
 // {"op":"batch","jobs":[...]}                                                -> one answer per job, in order
 // MPP (docs/mpp.mjs), every integer answered as a string:
 // {"op":"mppdecode","values":[b64...]} -> decoded values, or "ERR" · {"op":"mppsymbol","names":[...]} -> base64
@@ -18,6 +18,7 @@
 // {"op":"seller","network":"...","address":"...","answers":{url: json},"maxPages":N,"maxPayers":N} -> {report, calls}
 import { summarize, amountUnits, paymentsFromOps, fmtAmount, parseListed, months } from "./docs/tracker.mjs";
 import * as mpp from "./docs/mpp.mjs";
+import { linkText } from "./docs/app.mjs"; // imports only the modules here; the page itself starts in main()
 import * as seller from "./docs/seller.mjs";
 import * as gate from "./docs/gate.mjs";
 
@@ -84,6 +85,7 @@ async function answer(job) {
     const report = await seller.check(job.network, job.address, getJSON, { maxPages: job.maxPages, maxPayers: job.maxPayers });
     return { report, calls };
   }
+  if (job.op === "linktext") return job.files.map((l) => linkText(l));
   if (job.op === "others") return job.asks.map(([p, s]) => seller.otherSellers(job.byPayer, p, s));
   if (job.op === "summarize") {
     const rows = job.rows.map((r) => ({ ...r, amount: BigInt(r.amount) }));

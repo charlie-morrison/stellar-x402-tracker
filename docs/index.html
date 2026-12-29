@@ -67,7 +67,8 @@ testnet is asked whether a wallet that uses it <a href="https://github.com/charl
 </div>
 <h2>History: payments to the listed sellers</h2>
 <p>From <code>history.py</code>, which pages through each listed seller's operations on Horizon and keeps only Circle
-USDC transfers to that seller whose fee the facilitator paid. This part is the crawler's last committed run (the daily Action continues it on the data branch), not
+USDC transfers to that seller whose fee a third account paid, not the payer and not the seller: that is how x402 facilitators
+submit a payment, and the check at the top counts the same way. Until 29.12.2026 only one known facilitator counted here. This part is the crawler's last committed run (the daily Action continues it on the data branch), not
 live.</p>
 <p id="hist-sum">Loading…</p>
 <table>
@@ -114,7 +115,7 @@ other, or when a smart account's channel was opened by a transaction the other o
   <li><b>relay</b>: the same facilitator relayed it, but the payee is not listed. It may still be x402, or something else.</li>
 </ul>
 <p>Source: the transactions of the mainnet fee account <code>GA5SXMFJ…IF3M</code>, which fee-bumps the payments to
-the Bazaar-listed x402 sellers. Payments that other facilitators settle are not counted yet. Add
+the Bazaar-listed x402 sellers. Payments through other relays are in the history above, not in this live part. Add
 <code>?limit=100</code> to read more (up to 100 transactions).</p>
 <footer>Static page (GitHub Pages). It sends requests only to horizon.stellar.org, to the public Stellar RPC
 (soroban-rpc.mainnet.stellar.gateway.fm, soroban-testnet.stellar.org) and to this repo's raw files (payee list,

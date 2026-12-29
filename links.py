@@ -6,14 +6,17 @@
 Every Stellar account starts with a `create_account` operation that names its funder. If the seller funded the
 payer, the payer funded the seller, or one account funded both, the two are linked: often a seller testing its own
 endpoint, sometimes one operator on both sides. A link is not proof of anything, but such a payment is not
-independent demand either, so the x402 history is reported twice: all x402 payments, and those whose payer and
-seller are not linked.
+independent demand either, so the x402 history is split the way seller.py splits one seller's payments:
+
+  linked        one of the three links above;
+  independent   both creators are known and there is no such link (`not_linked` in seller.py);
+  not_known     a creator could not be read, so nothing is claimed.
 
 Creators are read once per account (`/accounts/<a>/operations?order=asc&limit=1`) and kept in
 `<data>/<network>/creators.json`; an account whose first operation is not `create_account` (or that Horizon does not
 know) gets null. A contract address (C..., e.g. a smart account) is not a Horizon account (HTTP 400) and has no
-`create_account`, so it gets null without a request; its payments stay in «independent» and are also counted in
-`contract_payer_payments`, because their creation link is not read at all.
+`create_account`, so it gets null without a request; its payments are `not_known`, and `contract_payer_payments` counts them.
+`by_known_facilitator` says how many of the payments a facilitator from history.FACILITATORS submitted.
 Exit 0 ok · 3 Horizon unreachable (the cache keeps what was read; the error goes to stderr).
 """
 import argparse
@@ -54,7 +57,8 @@ def summarize(payments, listed, creators):
     """x402 payments split into linked and independent; pairs listed busiest first. Keys counted once."""
     seen, out = set(), {"x402": 0, "x402_units": 0, "independent": 0, "independent_units": 0,
                         "linked": {k: 0 for k in KINDS}, "linked_units": 0, "independent_payers": set(),
-                        "contract_payer_payments": 0}
+                        "contract_payer_payments": 0,
+                        "not_known": 0, "not_known_units": 0, "not_known_payers": set(), "by_known_facilitator": 0}
     pairs, who = {}, {}
     for p in payments:
         if p.tx in seen or classify.label(p, listed) != "x402":
@@ -64,7 +68,14 @@ def summarize(payments, listed, creators):
         out["x402_units"] += p.amount
         if p.payer.startswith("C"):
             out["contract_payer_payments"] += 1
+        if p.facilitator in history.FACILITATORS[p.network]:
+            out["by_known_facilitator"] += 1
         kind = link(p.payer, p.payee, creators)
+        if kind is None and (creators.get(p.payer) is None or creators.get(p.payee) is None):
+            out["not_known"] += 1
+            out["not_known_units"] += p.amount
+            out["not_known_payers"].add(p.payer)
+            continue
         if kind is None:
             out["independent"] += 1
             out["independent_units"] += p.amount
@@ -77,9 +88,10 @@ def summarize(payments, listed, creators):
         out["linked_units"] += p.amount
         pr = pairs.setdefault((p.payer, p.payee), {"payer": p.payer, "seller": p.payee, "link": kind, "payments": 0})
         pr["payments"] += 1
-    for k in ("x402_units", "independent_units", "linked_units"):
+    for k in ("x402_units", "independent_units", "linked_units", "not_known_units"):
         out[k] = classify.fmt_amount(out[k])
-    out["independent_payers"] = len(out["independent_payers"])
+    for k in ("independent_payers", "not_known_payers"):
+        out[k] = len(out[k])
     out["independent_by_payer"] = sorted((dict(w, sellers=sorted(w["sellers"])) for w in who.values()),
                                          key=lambda w: (-w["payments"], w["payer"]))
     out["linked_pairs"] = sorted(pairs.values(), key=lambda r: (-r["payments"], r["payer"], r["seller"]))

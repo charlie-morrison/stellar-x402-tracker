@@ -3,14 +3,13 @@
 
     python3 feepayers.py --network stellar:pubnet --listed listed/listed-stellar-pubnet.txt [--max-pages 60] [--out f.json]
 
-history.py and index.py count only transfers whose fee a KNOWN facilitator paid, so a facilitator nobody listed stays
-invisible. This pages every listed seller's operations from the start (Horizon, join=transactions, 200 per request)
+index.py reads one known facilitator's transactions, so a facilitator nobody listed stays invisible there. This pages every listed seller's operations from the start (Horizon, join=transactions, 200 per request)
 and sorts every successful SEP-41 `transfer` of Circle USDC into the seller by who paid the transaction fee:
 
-  facilitator    a known facilitator (history.FACILITATORS) paid it: what the tracker already counts as x402;
+  facilitator    a known facilitator (history.FACILITATORS) paid it;
   other_sponsor  a third account paid it: neither the sender nor the seller. Same shape as an x402 settlement
-                 (someone else submits a transfer the payer authorized), but nothing names that account a
-                 facilitator, so it is reported here and NOT added to the x402 numbers;
+                 (someone else submits a transfer the payer authorized), though nothing names that account a
+                 facilitator. history.py and seller.py count both kinds;
   payer_paid     the sender paid its own fee;
   seller_paid    the seller paid it (its own DEX swap, for example).
 
