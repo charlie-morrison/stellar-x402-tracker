@@ -1,11 +1,11 @@
 {
  "network": "stellar:pubnet",
- "sellers": 10,
- "pages": 17,
+ "sellers": 11,
+ "pages": 32,
  "complete": true,
  "totals": {
   "other_sponsor": 709,
-  "facilitator": 587,
+  "facilitator": 591,
   "seller_paid": 3
  },
  "fee_payers": [
@@ -23,10 +23,10 @@
   {
    "fee_payer": "GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG64DYOUIWYIF3M",
    "kind": "facilitator",
-   "transfers": 587,
-   "usdc": "2.9280000",
+   "transfers": 591,
+   "usdc": "3.0180000",
    "payers": 11,
-   "sellers": 7,
+   "sellers": 8,
    "first": "2026-07-04T14:52:48Z",
    "last": "2026-12-29T10:03:22Z",
    "example_tx": "0a29b8702ddcf92afd474c2aacca47ab198b686ce05f8243044ba1a2ae7a9fdf"

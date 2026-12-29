@@ -1,7 +1,7 @@
 {
  "network": "stellar:pubnet",
- "x402": 1291,
- "x402_units": "7.1755000",
+ "x402": 1295,
+ "x402_units": "7.2655000",
  "independent": 888,
  "independent_units": "6.5095000",
  "linked": {
@@ -12,10 +12,10 @@
  "linked_units": "0.6580000",
  "independent_payers": 15,
  "contract_payer_payments": 1,
- "not_known": 1,
- "not_known_units": "0.0080000",
- "not_known_payers": 1,
- "by_known_facilitator": 583,
+ "not_known": 5,
+ "not_known_units": "0.0980000",
+ "not_known_payers": 3,
+ "by_known_facilitator": 587,
  "independent_by_payer": [
   {
    "payer": "GCEOU7BSH7RIVZXYQJUYBS76YCTNVB63XWZGT5ZNPWMJW6MUQKN2KX7C",
