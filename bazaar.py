@@ -143,10 +143,10 @@ def main():
         return 3
     when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
     seen = {n: len(p) for n, p in sorted(found.items())}
-    kept = keep(found, a.keep) if a.keep and seen else 0
+    kept = keep(found, a.keep) if a.keep else 0
     print(json.dumps({"resources_read": read, "total": total, "rejected_payto": rejected, "payees": seen,
                       "kept_from_before": kept}, indent=1))
-    if not seen:
+    if not seen:  # the old list must not hide an empty crawl
         return 4
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
