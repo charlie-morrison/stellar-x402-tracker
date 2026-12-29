@@ -278,7 +278,7 @@ python3 history.py --network stellar:pubnet --listed listed/listed-stellar-pubne
 It writes `data/stellar-pubnet/payments.jsonl`, `daily.json` (one summary per UTC day) and `cursors.json`. The live
 page shows the committed `daily.json` by month.
 
-Recount of 29.12.2026 (17 requests): **1,291 x402 payments, 7.1755000 USDC**, on 168 days from 04.07.2026 to 29.12.2026, plus 5
+Recount of 29.12.2026 (17 requests): **1,291 x402 payments, 7.1755000 USDC**, on 168 days from 08.07.2026 to 29.12.2026, plus 5
 self-transfers kept apart. 8 of the 10 listed sellers were ever paid. 583 of the payments went through the known facilitator
 `GA5SXMFJ…IF3M` and 708 through three other relays. By month: July 88, August 52, September 101, October 311, November 467,
 December (to the 29th) 272.
@@ -287,8 +287,8 @@ Until that day the history counted only what the known facilitator submitted, so
 run below used that older rule. `cursors.json` now names the rule it was read under; when the rule changes, every seller is read
 again from its first operation.
 
-First full run, 17.12.2026, older rule (16 requests, about 50 s): **503 x402 payments, 2.6450000 USDC**, on 93 days from
-04.07.2026 to 17.12.2026, plus 4 self-transfers kept apart. 7 of the 10 listed sellers were ever paid, by 7 payers,
+First full run, 17.12.2026, older rule (16 requests, about 50 s): **503 x402 payments, 2.6450000 USDC**, on 91 days from
+08.07.2026 to 17.12.2026, plus 4 self-transfers kept apart. 7 of the 10 listed sellers were ever paid, by 7 payers,
 and three payers made 488 of the 503 payments. No payer was a contract (smart) account. By month: July 88, August 11,
 September 1, October 59, November 279, December (to the 17th) 65. The two readers agree: all 18 confirmed x402
 payments that `index.py` found in the fee account's last 30 transactions are in the history under the same keys.
