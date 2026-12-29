@@ -285,10 +285,15 @@ python3 history.py --network stellar:pubnet --listed listed/listed-stellar-pubne
 It writes `data/stellar-pubnet/payments.jsonl`, `daily.json` (one summary per UTC day) and `cursors.json`. The live
 page shows the committed `daily.json` by month.
 
-Recount of 29.12.2026 (17 requests): **1,291 x402 payments, 7.1755000 USDC**, on 168 days from 08.07.2026 to 29.12.2026, plus 5
-self-transfers kept apart. 8 of the 10 listed sellers were ever paid. 583 of the payments went through the known facilitator
+Recount of 29.12.2026 (11 listed sellers): **1,295 x402 payments, 7.2655000 USDC**, on 168 days from 08.07.2026 to 29.12.2026, plus 5
+self-transfers kept apart. 9 of the 11 listed sellers were ever paid. 587 of the payments went through the known facilitator
 `GA5SXMFJ…IF3M` and 708 through three other relays. By month: July 88, August 52, September 101, October 311, November 467,
-December (to the 29th) 272.
+December (to the 29th) 276.
+
+**Checked against another team's count.** [AgentPulse](https://github.com/Emart29/agentpulse) publishes its own numbers per seller,
+made with other code. On 29.12.2026 we compared its `sellers.json` with our rows up to each seller's last payment in that file. For
+all 11 sellers on both lists the payments, the USDC and the number of payers are the same. The only difference is where the 5
+self-transfers go: AgentPulse counts them as payments, this tracker keeps them apart.
 
 Until that day the history counted only what the known facilitator submitted, so it missed more than half of the payments. The first
 run below used that older rule. `cursors.json` now names the rule it was read under; when the rule changes, every seller is read
@@ -334,7 +339,7 @@ A relay run by the seller does not make its payers fake. We checked them on 26.1
 from `GBA2DDJ4…Y6O4`, which the seller created, and 396 from 14 payers with no link to the seller. That is why we count the
 payments and then look at the payers.
 
-We also read what the counted transactions call. On 29.12.2026 all 1,296 transfers from the four relays (the 5 self-transfers
+We also read what the counted transactions call. On 29.12.2026 all 1,300 transfers from the four relays (the 5 self-transfers
 included) were one direct `transfer` call with one balance change. None was a swap or a payout from another contract.
 
 ## Payers linked to their seller
@@ -349,12 +354,13 @@ one of the seller check's three answers: linked, independent, or not known when 
 python3 links.py --network stellar:pubnet --data data --listed listed/listed-stellar-pubnet.txt
 ```
 
-Run on 29.12.2026 over the recounted history (1,291 x402 payments, 7.1755000 USDC):
+Run on 29.12.2026 over the recounted history (1,295 x402 payments, 7.2655000 USDC):
 
 - 888 payments (6.5095000 USDC) are independent. They came from 15 payers.
 - 402 payments (0.6580000 USDC) are linked. 393 come from payers the seller created, 376 of them from
   `GBA2DDJ4…Y6O4` to `GDNJXCKW…WWRL`. The other 9 are between accounts with the same creator.
-- 1 payment (0.0080000 USDC) is not known. It came from a contract.
+- 5 payments (0.0980000 USDC) are not known. 1 came from a contract, and 4 went to `GCZS3H7T…LN22`, whose account is older than
+  public Horizon's history.
 
 It reads one Horizon request per account and caches the creators in `creators.json` next to the history.
 
@@ -572,7 +578,7 @@ registry. `test_onchain.py` also compares the record's fields and the batch limi
 `test_guard.mjs` checks the hook on the same saved contract answers and on made-up Horizon pages, and compares its decisions with
 the deployed policy's own.
 
-Status on 29.12.2026: all fifteen Python test files and `test_guard.mjs` pass, and 378/378 mutants are caught. They run on GitHub on every
+Status on 29.12.2026: all fifteen Python test files and `test_guard.mjs` pass, and 379/379 mutants are caught. They run on GitHub on every
 push (`.github/workflows/tests.yml`), the contract tests whenever `contracts/` changes (`contracts.yml`), and the testnet purchase above
 weekly and whenever the hook changes (`guard-demo.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical
@@ -590,7 +596,7 @@ numbers: 22 transfers, 1 self, 18 confirmed x402 (0.0870000 USDC), 3 relay (0.06
 - Any third account that submits a USDC transfer to a listed seller counts as a relay, whether or not somebody calls it a
   facilitator. The chain does not mark x402, so a transfer relayed for another reason would be counted too.
 - A payer linked to its seller by account creation is still counted as x402 in the history and on the page;
-  `links.py` gives the independent count next to it (888 of 1,291 on 29.12.2026).
+  `links.py` gives the independent count next to it (888 of 1,295 on 29.12.2026).
 - One smart account has paid a listed seller so far. `wallets.py` recognises OpenZeppelin-style accounts; any other
   contract payer is reported as `not_readable`, never guessed.
 - The contracts are on testnet only. Stellar resets testnet from time to time, which wipes them.
