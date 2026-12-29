@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Build the `--listed` files for index.py from the public x402 Bazaar (CDP discovery API, no key).
 
-    python3 bazaar.py [--out DIR] [--page 1000] [--pause 2]
+    python3 bazaar.py [--out DIR] [--keep DIR] [--page 1000] [--pause 2]
 
 Pages through https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources (offset/limit; the API has no
 network filter, measured 13.12.2026), keeps every `accepts` entry whose network starts with `stellar:`, checks that
 its `payTo` is a valid Stellar address (G... account or C... contract, with the strkey checksum), and writes one file
 per network: `listed-stellar-pubnet.txt`, `listed-stellar-testnet.txt`. Each address appears once; the resources
 that pay it are listed on `#` lines above it, which index.py skips.
+
+`--keep DIR` reads the files an earlier run wrote there and keeps their addresses even if this crawl did not see them:
+offset paging over a changing list can skip rows, and a seller that left the Bazaar has still been paid. So the list
+only grows. The daily Action runs it this way.
 
 Exit 0 written · 3 the API did not answer or changed shape · 4 no Stellar payee found (nothing written).
 """
@@ -19,7 +23,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from horizon import read_json
+from horizon import HORIZON, read_json
 
 API = "https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources"
 STRKEY_VERSION = {"G": 6 << 3, "C": 2 << 3}  # account id, contract id
@@ -73,8 +77,22 @@ def render(network, payees, total, when):
     lines = [f"# x402 payTo addresses on {network} listed in the CDP Bazaar ({total} resources read, {when})",
              "# one address per line; the '#' lines above an address name the resources that pay it"]
     for pay in sorted(payees):
-        lines += [f"#   {u}" for u in sorted(payees[pay])] + [pay]
+        # a resource is someone else's text: on one line, so it can never look like an address
+        lines += [f"#   {' '.join(u.split())}" for u in sorted(payees[pay])] + [pay]
     return "\n".join(lines) + "\n"
+
+
+def keep(found, folder):
+    """Add the addresses of an earlier run's files to `found` ({network: {payTo: [resource]}}); returns how many."""
+    n = 0
+    for net in HORIZON:
+        path = Path(folder) / f"listed-{net.replace(':', '-')}.txt"
+        for line in path.read_text().splitlines() if path.exists() else []:
+            addr = line.strip()
+            if valid_strkey(addr) and addr not in found.get(net, {}):
+                found.setdefault(net, {})[addr] = ["(not seen in this crawl, listed before)"]
+                n += 1
+    return n
 
 
 def get(url, tries=3, timeout=60, wait=2):
@@ -114,6 +132,7 @@ def crawl(page, pause):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=".")
+    ap.add_argument("--keep", help="folder with the files of an earlier run")
     ap.add_argument("--page", type=int, default=1000)
     ap.add_argument("--pause", type=float, default=2.0)
     a = ap.parse_args()
@@ -123,9 +142,11 @@ def main():
         print("bazaar unreachable or changed:", type(e).__name__, e, file=sys.stderr)
         return 3
     when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
-    print(json.dumps({"resources_read": read, "total": total, "rejected_payto": rejected,
-                      "payees": {n: len(p) for n, p in sorted(found.items())}}, indent=1))
-    if not found:
+    seen = {n: len(p) for n, p in sorted(found.items())}
+    kept = keep(found, a.keep) if a.keep and seen else 0
+    print(json.dumps({"resources_read": read, "total": total, "rejected_payto": rejected, "payees": seen,
+                      "kept_from_before": kept}, indent=1))
+    if not seen:
         return 4
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

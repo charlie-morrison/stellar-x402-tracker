@@ -229,7 +229,9 @@ The Bazaar crawl the same day read 53,088 rows for a reported total of 52,545 an
 none on testnet. The list grew while it was being read, and offset paging can then repeat or skip rows; payees are
 deduplicated, so a repeat is harmless, but a seller listed during the crawl can be missed until the next run. A second
 crawl on 22.12.2026 found the same 10 payees. The crawl of 29.12.2026 (61,676 rows; about 2 minutes, because it now asks for gzip) found
-an eleventh, `GCZS3H7T…LN22`, and the list in `listed/` is from that crawl.
+an eleventh, `GCZS3H7T…LN22`. From that day the daily Action repeats the crawl, so a seller listed today is counted and checked
+tomorrow. The current list is on the [`data` branch](https://github.com/charlie-morrison/stellar-x402-tracker/blob/data/listed/listed-stellar-pubnet.txt); `listed/` on
+`main` is the 29.12 copy. With `--keep` a seller that one crawl misses, or that left the Bazaar, stays on the list.
 
 ## Check one seller
 
@@ -578,7 +580,7 @@ registry. `test_onchain.py` also compares the record's fields and the batch limi
 `test_guard.mjs` checks the hook on the same saved contract answers and on made-up Horizon pages, and compares its decisions with
 the deployed policy's own.
 
-Status on 29.12.2026: all fifteen Python test files and `test_guard.mjs` pass, and 379/379 mutants are caught. They run on GitHub on every
+Status on 29.12.2026: all fifteen Python test files and `test_guard.mjs` pass, and 384/384 mutants are caught. They run on GitHub on every
 push (`.github/workflows/tests.yml`), the contract tests whenever `contracts/` changes (`contracts.yml`), and the testnet purchase above
 weekly and whenever the hook changes (`guard-demo.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical

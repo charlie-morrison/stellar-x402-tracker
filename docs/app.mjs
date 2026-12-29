@@ -11,12 +11,12 @@ const NET = {
     horizon: "https://horizon.stellar.org",
     explorer: "https://stellar.expert/explorer/public/tx/",
     signer: "GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG64DYOUIWYIF3M", // fee account of the listed sellers' payments
-    listed: "https://raw.githubusercontent.com/charlie-morrison/stellar-x402-tracker/main/listed/listed-stellar-pubnet.txt",
   },
 };
 const RAW = "https://raw.githubusercontent.com/charlie-morrison/stellar-x402-tracker";
-// the daily Action (.github/workflows/archive.yml) keeps these on the `data` branch; main holds the 17.12 copy
+// the daily Action (.github/workflows/archive.yml) keeps these on the `data` branch; main holds the 29.12 copy
 const DAILY = [`${RAW}/data/history/stellar-pubnet/daily.json`, `${RAW}/main/data/stellar-pubnet/daily.json`];
+const LISTED = [`${RAW}/data/listed/listed-stellar-pubnet.txt`, `${RAW}/main/listed/listed-stellar-pubnet.txt`]; // the Bazaar's sellers
 const ARCHIVE = { "stellar:pubnet": `${RAW}/data/mpp/stellar-pubnet/summary.json`,
   "stellar:testnet": `${RAW}/data/mpp/stellar-testnet/summary.json` };
 const CHECKS = { wallets: `${RAW}/data/checks/stellar-pubnet-wallets.json`, links: `${RAW}/data/checks/stellar-pubnet-links.json`, fees: `${RAW}/data/checks/stellar-pubnet-feepayers.json`,
@@ -64,9 +64,11 @@ async function pool(items, n, fn) {
 
 const short = (a) => (a.length > 12 ? `${a.slice(0, 5)}…${a.slice(-4)}` : a);
 
+const listedSellers = async () => parseListed(await getText(LISTED[0]).catch(() => getText(LISTED[1])));
+
 export async function run(network = "stellar:pubnet", limit = 30, onProgress = () => {}) {
   const net = NET[network];
-  const listed = parseListed(await getText(net.listed));
+  const listed = await listedSellers();
   const page = await getJSON(`${net.horizon}/accounts/${net.signer}/transactions?order=desc&limit=${limit}`);
   const recs = page._embedded.records;
   let done = 0;
@@ -395,7 +397,7 @@ async function sellerForm() {
     checkSeller(asked.trim());
   }
   try {
-    const listed = parseListed(await getText(NET["stellar:pubnet"].listed));
+    const listed = await listedSellers();
     $("check-listed").replaceChildren(...[...listed].map((a) => Object.assign(document.createElement("option"), { value: a })));
   } catch { /* the list only fills the suggestions; the live part below reports the same failure */ }
 }

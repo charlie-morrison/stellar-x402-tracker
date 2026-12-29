@@ -26,6 +26,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: data
+          path: store
+          sparse-checkout: listed
+          persist-credentials: false
       - name: stellar CLI 30.0.1, release checked by SHA-256
         run: |
           f=stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz
@@ -37,7 +43,9 @@ jobs:
         id: check
         run: |
           rc=0
-          python3 onchain.py --network stellar:pubnet --listed listed/listed-stellar-pubnet.txt --out /tmp/checks.json || rc=$?
+          list=store/listed/listed-stellar-pubnet.txt  # renewed by archive.yml; main's copy if it is missing
+          [ -s "$list" ] || list=listed/listed-stellar-pubnet.txt
+          python3 onchain.py --network stellar:pubnet --listed "$list" --out /tmp/checks.json || rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           [ "$rc" -eq 0 ] || [ "$rc" -eq 5 ]
       - name: Publish to the registry on testnet

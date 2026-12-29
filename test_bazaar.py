@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Offline tests for bazaar.py (no network): python3 test_bazaar.py"""
+import contextlib
 import gzip
 import io
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -103,6 +105,42 @@ calls.clear()
 bz.urllib.request.urlopen = flaky(0, gzip.compress(b'{"items": [1]}'), {"Content-Encoding": "gzip"})
 check("get: asks for gzip and unpacks it", bz.get("https://h.example/p", wait=0) == {"items": [1]} and calls == ["gzip"])
 bz.urllib.request.urlopen = real_open
+
+check("render: a resource with a line break stays one comment",
+      [x for x in bz.render("stellar:pubnet", {G1: ["https://a.example/\n" + G1]}, 1, "now").splitlines()[2:]]
+      == ["#   https://a.example/ " + G1, G1])
+
+
+def run(found, folder, *args):
+    """main() on a made-up crawl -> (exit code, the mainnet addresses it wrote or None)."""
+    real, argv = bz.crawl, sys.argv
+    bz.crawl, sys.argv = lambda page, pause: (found, 0, 9, 9), ["bazaar.py", "--out", str(folder / "new"), *args]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = bz.main()
+    finally:
+        bz.crawl, sys.argv = real, argv
+    f = folder / "new" / "listed-stellar-pubnet.txt"
+    return rc, [x for x in f.read_text().splitlines() if not x.startswith("#")] if f.exists() else None
+
+
+NET = "stellar:pubnet"
+with tempfile.TemporaryDirectory() as td:
+    td = Path(td)
+    (td / "old").mkdir()
+    (td / "old" / "listed-stellar-pubnet.txt").write_text(bz.render(NET, {G1: ["https://old.example/a"]}, 7, "before") + "GNOTANADDRESS\n")
+    keep = ("--keep", str(td / "old"))
+    check("keep: an earlier address stays, a bad line does not", run({NET: {G2: ["https://new.example/"]}}, td, *keep) == (0, sorted([G1, G2])))
+    text = (td / "new" / "listed-stellar-pubnet.txt").read_text()
+    check("keep: says which one was not seen", f"#   (not seen in this crawl, listed before)\n{G1}\n" in text)
+    check("keep: an address seen again shows its resource", run({NET: {G1: ["https://new.example/"]}}, td, *keep) == (0, [G1])
+          and "not seen" not in (td / "new" / "listed-stellar-pubnet.txt").read_text())
+    check("without --keep only this crawl counts", run({NET: {G2: []}}, td) == (0, [G2]))
+with tempfile.TemporaryDirectory() as td:
+    td = Path(td)
+    (td / "listed-stellar-pubnet.txt").write_text(G1 + "\n")
+    check("keep: an empty crawl writes nothing", run({}, td, "--keep", str(td)) == (4, None))
+    check("keep: a missing file is no error", run({NET: {G2: []}}, td, "--keep", str(td / "none")) == (0, [G2]))
 
 print(f"OK {len(fails)} failures" if not fails else f"FAILED: {fails}")
 sys.exit(1 if fails else 0)
