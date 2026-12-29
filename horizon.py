@@ -7,6 +7,7 @@ asset_code, asset_issuer}), so no XDR decoding is needed for SAC tokens such as 
 Pure parsing lives in `payments_from_ops` (tested offline on a saved Horizon answer); `get` is the only network
 call. One operation can move a token more than once, so each row's key is `<tx hash>:<op index>:<change index>`.
 """
+import gzip
 import json
 import time
 import urllib.request
@@ -47,12 +48,16 @@ def payments_from_ops(network, tx_hash, ops, token="USDC"):
 
 
 def get(url, tries=3, timeout=30):
-    """GET a Horizon JSON document with a short retry (public Horizon rate-limits bursts)."""
+    """GET a Horizon JSON document with a short retry (public Horizon rate-limits bursts).
+
+    Asks for gzip: on 29.12.2026 public Horizon answered pages of 200 operations with HTTP 429 and «Send 'Accept-Encoding:
+    gzip' to avoid this limit»; the same request with gzip came back at once."""
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"Accept": "application/json"})
+            req = urllib.request.Request(url, headers={"Accept": "application/json", "Accept-Encoding": "gzip"})
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return json.load(r)
+                body = r.read()
+                return json.loads(gzip.decompress(body) if r.headers.get("Content-Encoding") == "gzip" else body)
         except Exception:  # noqa: BLE001
             if i == tries - 1:
                 raise

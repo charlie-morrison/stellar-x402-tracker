@@ -327,6 +327,9 @@ A relay run by the seller does not make its payers fake. We checked them on 26.1
 from `GBA2DDJ4…Y6O4`, which the seller created, and 396 from 14 payers with no link to the seller. That is why we count the
 payments and then look at the payers.
 
+We also read what the counted transactions call. On 29.12.2026 all 1,296 transfers from the four relays (the 5 self-transfers
+included) were one direct `transfer` call with one balance change. None was a swap or a payout from another contract.
+
 ## Payers linked to their seller
 
 Every Stellar account begins with a `create_account` operation that names who funded it. `links.py` uses that to
@@ -511,7 +514,7 @@ several owners, they would be joined wrongly, and `by_sender` in the output says
   decodes SAC transfers in `asset_balance_changes`, so there is no XDR decoding. Only Circle's USDC counts: anyone
   can issue an asset with the code USDC, so the issuer is checked too. Rows are keyed
   `<tx>:<op>:<change>`, so a transaction read twice counts once. Amounts are parsed exactly as integers (a float
-  is off by one at the int64 maximum).
+  is off by one at the int64 maximum). Requests ask for gzip, because public Horizon answers big uncompressed pages with HTTP 429.
 - `classify.py` labels rows (the first rule that applies wins: self, dust, x402, relay) and summarizes one network
   at a time; a row from the other network raises instead of being added.
 - `index.py` is the command line on top of both. `history.py` is the seller-side crawler described above.
@@ -562,7 +565,7 @@ registry. `test_onchain.py` also compares the record's fields and the batch limi
 `test_guard.mjs` checks the hook on the same saved contract answers and on made-up Horizon pages, and compares its decisions with
 the deployed policy's own.
 
-Status on 29.12.2026: all fifteen Python test files and `test_guard.mjs` pass, and 375/375 mutants are caught. They run on GitHub on every
+Status on 29.12.2026: all fifteen Python test files and `test_guard.mjs` pass, and 378/378 mutants are caught. They run on GitHub on every
 push (`.github/workflows/tests.yml`), the contract tests whenever `contracts/` changes (`contracts.yml`), and the testnet purchase above
 weekly and whenever the hook changes (`guard-demo.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical

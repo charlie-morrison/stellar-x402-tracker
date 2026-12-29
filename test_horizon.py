@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Offline tests for horizon.py on a saved Horizon answer (testnet, 14.12.2026). Exit 0 = all pass."""
 import copy
+import gzip
+import io
 import json
 import sys
 from pathlib import Path
@@ -74,6 +76,32 @@ other_code[0]["asset_balance_changes"][0]["asset_code"] = "EURC"  # same issuer,
 check("another code from the USDC issuer ignored", h.payments_from_ops("stellar:testnet", TX, other_code) == [])
 check("testnet USDC is not mainnet USDC", h.payments_from_ops("stellar:pubnet", TX, ops) == [])
 check("no balance changes field", h.payments_from_ops("stellar:testnet", TX, [dict(ops[0], asset_balance_changes=None)]) == [])
+
+# get(): asks for gzip, reads a compressed and a plain answer, retries once after a failure
+asked, answers = [], []
+
+
+class Answer(io.BytesIO):
+    headers = {}
+
+
+def fake_open(req, timeout):
+    asked.append(req.get_header("Accept-encoding"))
+    a = answers.pop(0)
+    if isinstance(a, Exception):
+        raise a
+    return a
+
+
+packed, plain = Answer(gzip.compress(b'{"ok": 1}')), Answer(b'{"ok": 2}')
+packed.headers = {"Content-Encoding": "gzip"}
+real = h.urllib.request.urlopen, h.time.sleep
+h.urllib.request.urlopen, h.time.sleep = fake_open, lambda s: None
+answers[:] = [packed, OSError("429"), plain]
+check("gzip answer read", h.get("https://x") == {"ok": 1})
+check("plain answer read after a retry", h.get("https://x") == {"ok": 2})
+check("every request asks for gzip", asked == ["gzip"] * 3)
+h.urllib.request.urlopen, h.time.sleep = real
 
 print(f"{len(fails)} failed" if fails else "all passed")
 sys.exit(1 if fails else 0)
