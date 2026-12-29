@@ -287,7 +287,7 @@ async function wallets() {
 
 const LINK_TEXT = { seller_created_payer: "no: the seller created this account",
   payer_created_seller: "no: this account created the seller", same_creator: "no: one account created both" };
-const STATE_TEXT = { not_linked: "no link found", not_known: "not known: Horizon has no creation record of this account or of the seller" };
+const STATE_TEXT = { not_linked: "no link found", not_known: "not known: no creation record" };
 
 // the seller check in words; every number comes from seller.report
 export function sellerText(r) {
