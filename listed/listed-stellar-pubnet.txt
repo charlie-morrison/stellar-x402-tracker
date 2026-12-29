@@ -1,4 +1,4 @@
-# x402 payTo addresses on stellar:pubnet listed in the CDP Bazaar (61794 resources read, 2026-12-29 12:14 UTC)
+# x402 payTo addresses on stellar:pubnet listed in the CDP Bazaar (61495 resources read, 2026-12-29 12:51 UTC)
 # one address per line; the '#' lines above an address name the resources that pay it
 #   https://api.agentweather.io/v1/decide/cheapest-model
 #   https://api.agentweather.io/v1/price-index
@@ -20,6 +20,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.chainmarket-api.workers.dev/api/crypto/balancer-v2-pools
 #   https://api.chainmarket-api.workers.dev/api/crypto/basescan-contract-events
 #   https://api.chainmarket-api.workers.dev/api/crypto/berachain-pol-validators
+#   https://api.chainmarket-api.workers.dev/api/crypto/binance-orderbook-depth
 #   https://api.chainmarket-api.workers.dev/api/crypto/bitcoin-hashrate-difficulty
 #   https://api.chainmarket-api.workers.dev/api/crypto/bitcoin-mempool-stats
 #   https://api.chainmarket-api.workers.dev/api/crypto/blast-gold-points
@@ -1205,6 +1206,7 @@ GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2
 #   https://api.webintel-api.workers.dev/api/search/university-rankings-mega-pack
 #   https://api.webintel-api.workers.dev/api/search/unpaywall
 #   https://api.webintel-api.workers.dev/api/search/usda-market-news
+#   https://api.webintel-api.workers.dev/api/search/wayback-cdx
 #   https://api.webintel-api.workers.dev/api/search/website-content-crawler
 #   https://api.webintel-api.workers.dev/api/search/wechat-articles
 #   https://api.webintel-api.workers.dev/api/search/who-disease-outbreak
