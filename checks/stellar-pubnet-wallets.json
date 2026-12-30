@@ -51,7 +51,7 @@
   {
    "address": "CCOEGPMGIO77TWTXNBAW47UGHQYLCMBWKJELZFIPN6H7NDCE3GVOLKDC",
    "status": "no_policy",
-   "ledger": 66251452,
+   "ledger": 66267439,
    "rules": [
     {
      "id": 0,
@@ -72,20 +72,20 @@
  ],
  "recent": {
   "ledgers": [
-   66130513,
-   66251453
+   66146500,
+   66267441
   ],
-  "accounts": 101,
+  "accounts": 133,
   "by_status": {
-   "no_policy": 64,
-   "threshold": 37,
+   "no_policy": 90,
+   "threshold": 43,
    "other": 0,
    "recipients": 0,
    "spending_limit": 0,
    "no_rule": 0,
    "not_readable": 0
   },
-  "policy_on_some_rule": 53,
+  "policy_on_some_rule": 59,
   "limit_on_some_rule": 13,
   "limits": [
    {
