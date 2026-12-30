@@ -7,7 +7,9 @@
  "linked": {
   "seller_created_payer": 394,
   "payer_created_seller": 0,
-  "same_creator": 9
+  "same_creator": 9,
+  "seller_above_payer": 0,
+  "payer_above_seller": 0
  },
  "linked_units": "0.6590000",
  "independent_payers": 15,
