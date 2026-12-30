@@ -19,6 +19,7 @@ import classify
 import gate
 import history
 import horizon
+import links
 import mpp
 import scval
 import seller
@@ -367,6 +368,23 @@ class ParitySeller(unittest.TestCase):
                          {"GA": "seller_created_payer", "GB": "same_creator", "GC": "not_known", "GD": "not_known",
                           "GE": "not_known", "GF": "not_linked"})
         self.assertEqual([p["link"] for p in want[1]["report"]["payers"] if p["payer"] == "GC"], ["payer_created_seller"])
+
+    def test_links_through_other_accounts(self):
+        t = test_seller
+        chain = [t.SELLER, "GM1", "GM2", "GM3", "GFOUR", "GFIVE"]  # each created the next one
+        up = {b: a for a, b in zip(chain, chain[1:])} | {t.SELLER: "GUP", "GUP": "GABOVE", "GFAR": "GX", "GX": "GABOVE"}
+        payers = ["GM2", "GFOUR", "GFIVE", "GABOVE", "GFAR"]
+        ops = [t.op(n, p, t.SELLER) for n, p in zip(range(5, 0, -1), payers)]
+        want = self.compare([(t.NET, t.SELLER, t.FakeHorizon({t.SELLER: ops}, up), 5, 40)])
+        self.assertEqual({p["payer"]: p["link"] for p in want[0]["report"]["payers"]},
+                         {"GM2": "seller_above_payer", "GFOUR": "seller_above_payer", "GFIVE": None,
+                          "GABOVE": "payer_above_seller", "GFAR": None})
+
+    def test_the_page_has_words_for_every_link(self):
+        with open(os.path.join(HERE, "docs", "app.mjs")) as f:
+            words = f.read().split("const LINK_TEXT = {")[1].split("};")[0]
+        for kind in links.KINDS:
+            self.assertRegex(words, rf'\b{kind}: "no: ')
 
     def test_rows_out_of_order(self):
         t = test_seller

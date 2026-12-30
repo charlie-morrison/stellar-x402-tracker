@@ -147,8 +147,8 @@ What this does not do:
 - A contract cannot read Horizon, so the registry holds what its publisher measured. Trusting it means trusting that
   publisher; `seller.py` repeats any check. Anyone can deploy a registry of their own and point the policy at it.
 - The policy decides who gets paid, not how much. Use it next to a spending limit.
-- Someone who funds wallets through a middleman can still fake independent payers (see the limits of
-  [the check](#check-one-seller)). It makes looking busy more expensive, not impossible.
+- Someone who gets wallets from an unrelated service, or puts a contract in between, can still fake independent payers
+  (see the limits of [the check](#check-one-seller)). It makes looking busy more expensive, not impossible.
 - A small group that pays many sellers counts as independent for each of them, and today
   [three accounts make most of such payments](#payers-linked-to-their-seller). The owner can ask for more payers.
 - The contracts are tested, not audited.
@@ -243,8 +243,8 @@ python3 seller.py --network stellar:pubnet --address GB7THTEVT2T7CZQ5TFUOIQSI32X
 
 It reads the account's own operations, newest first, keeps the USDC transfers whose fee a third account paid (not the payer, not the seller), and
 asks Horizon who created each payer. Every payer gets one of three answers: `linked` (the seller created it, it
-created the seller, or one account created both), `not_linked`, or `not_known`. A contract wallet is always `not_known`,
-because Horizon does not show its creator. The address does not have to be in the Bazaar.
+created the seller, one account created both, or one made the other through up to three accounts in between), `not_linked`,
+or `not_known`. A contract wallet is always `not_known`, because Horizon does not show its creator. The address does not have to be in the Bazaar.
 
 Public Horizon's history starts on 21.11.2025 (read 29.12.2026). An account created before that has no creation record there, so
 if the seller is that old, all its payers come out as `not_known`, and the guard and the policy refuse it. That is so for
@@ -259,12 +259,14 @@ Five of the listed sellers, 26.12.2026:
 - `GAROVY3K…MOIV`: 12 payments; 7 from two payers with no link, 5 from linked ones.
 - `GCB5WZT5…A2GO`: nobody has paid it yet.
 
-The link check looks one step back. If a seller creates an account that creates the payer, the payer comes out as
-`not_linked`. That happens: for MPP Router (`GDK3AVW3…DXXB`, not in the Bazaar) we read its latest 760 USDC payments,
+The link check follows account creation back for up to four steps, so a seller that creates an account that creates the
+payer is still found (since 30.12.2026; before that it looked one step back). It does not see accounts bought or
+funded after they were created, and a creator that both sides merely share further up is not called a link, because that is
+often a wallet service with many customers. So some links stay unseen. For MPP Router (`GDK3AVW3…DXXB`, not in the Bazaar) we read its latest 760 USDC payments,
 25.09 to 14.12.2026. One account created both the seller and `GB5LCXFT…3XEE`, which paid the fee of all 760.
 By creators, 6 of the payments come from a payer with
-the seller's own creator, and 105 more from an account that this payer created, a link two steps away that the check
-does not see.
+the seller's own creator, and 105 more from an account that this payer created. The check reports those 105 as
+`not_linked`: neither side created the other.
 
 The command reads up to 5 pages of 200 operations (`--max-pages`), looks up the 40 busiest payers
 (`--max-payers`), and says `"complete": false` when it did not reach the account's first operation.
@@ -348,8 +350,8 @@ included) were one direct `transfer` call with one balance change. None was a sw
 
 Every Stellar account begins with a `create_account` operation that names who funded it. `links.py` uses that to
 check the x402 history for payers that are not independent of their seller. A payer and a seller are linked when
-the seller created the payer, the payer created the seller, or one account created both. Often that is a seller
-testing its own endpoint. A link proves nothing on its own, but it is not outside demand either, so every payment gets
+the seller created the payer, the payer created the seller, or one account created both. They are also linked when one
+is up to four creations above the other. Often that is a seller testing its own endpoint. A link proves nothing on its own, but it is not outside demand either, so every payment gets
 one of the seller check's three answers: linked, independent, or not known when Horizon does not show who created one side.
 
 ```sh
@@ -364,7 +366,7 @@ Run on 29.12.2026 over the recounted history (1,295 x402 payments, 7.2655000 USD
 - 5 payments (0.0980000 USDC) are not known. 1 came from a contract, and 4 went to `GCZS3H7T…LN22`, whose account is older than
   public Horizon's history.
 
-It reads one Horizon request per account and caches the creators in `creators.json` next to the history.
+It reads one Horizon request per account, creators included, and caches the answers in `creators.json` next to the history.
 
 A contract address (`C…`, such as a smart account) has no `create_account`, and Horizon answers
 `/accounts/C…/operations` with HTTP 400. `links.py` does not ask Horizon about contracts. Their payments are `not_known`, and
@@ -375,8 +377,8 @@ to `GCKTH26V…BU2L` (tx `41e289aa…2888`, fee paid by the known facilitator).
 510 to 8 sellers, `GCKTH26V…BU2L` 212 to 7, and `GA5WN2JB…IUA3` 89, all to `GDNJXCKW…WWRL`. The second one is a listed seller
 itself. `links.py` lists every payer under `independent_by_payer`, and the seller check on the page says how many other listed
 sellers each payer pays. They may be buyers, a crawler, or builders trying each other's services; the ledger does not say.
-We also followed the creators of these payers and sellers for up to four steps and found no further link, but for most
-of them public Horizon shows only the first step.
+On 30.12.2026 following the creators for four steps instead of one added no link and changed no total, but for most of these
+accounts public Horizon shows only the first step.
 
 ## Smart-account payers: is there a limit on the wallet?
 
@@ -580,7 +582,7 @@ registry. `test_onchain.py` also compares the record's fields and the batch limi
 `test_guard.mjs` checks the hook on the same saved contract answers and on made-up Horizon pages, and compares its decisions with
 the deployed policy's own.
 
-Status on 29.12.2026: all fifteen Python test files and `test_guard.mjs` pass, and 384/384 mutants are caught. They run on GitHub on every
+Status on 30.12.2026: all fifteen Python test files and `test_guard.mjs` pass, and 399/399 mutants are caught. They run on GitHub on every
 push (`.github/workflows/tests.yml`), the contract tests whenever `contracts/` changes (`contracts.yml`), and the testnet purchase above
 weekly and whenever the hook changes (`guard-demo.yml`).
 On the same 30 mainnet transactions (12.12 00:13 to 17.12 10:03 UTC) the page and `index.py` printed identical

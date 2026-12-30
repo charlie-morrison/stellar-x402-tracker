@@ -8,11 +8,13 @@ payer, the payer funded the seller, or one account funded both, the two are link
 endpoint, sometimes one operator on both sides. A link is not proof of anything, but such a payment is not
 independent demand either, so the x402 history is split the way seller.py splits one seller's payments:
 
-  linked        one of the three links above;
+  linked        one of the three links above, or the same through other accounts: the seller created an account that
+                created the payer (or the other way round), up to STEPS creations apart. An ancestor that both merely
+                share further up is not a link: it is often a service that creates accounts for everybody;
   independent   both creators are known and there is no such link (`not_linked` in seller.py);
   not_known     a creator could not be read, so nothing is claimed.
 
-Creators are read once per account (`/accounts/<a>/operations?order=asc&limit=1`) and kept in
+Creators are read once per account (`/accounts/<a>/operations?order=asc&limit=1`), then the creators of those, and kept in
 `<data>/<network>/creators.json`; an account whose first operation is not `create_account` (or that Horizon does not
 know) gets null. A contract address (C..., e.g. a smart account) is not a Horizon account (HTTP 400) and has no
 `create_account`, so it gets null without a request; its payments are `not_known`, and `contract_payer_payments` counts them.
@@ -29,7 +31,8 @@ import classify
 import history
 import horizon
 
-KINDS = ("seller_created_payer", "payer_created_seller", "same_creator")
+STEPS = 4  # how many creations up from an account the check follows
+KINDS = ("seller_created_payer", "payer_created_seller", "same_creator", "seller_above_payer", "payer_above_seller")
 
 
 def creator_of(network, account, get=horizon.get):
@@ -41,6 +44,15 @@ def creator_of(network, account, get=horizon.get):
     return None
 
 
+def ancestors(account, creators):
+    """The account's creator, that one's creator, and so on: at most STEPS, fewer when a creator is not known."""
+    out = []
+    while len(out) < STEPS and creators.get(account) is not None:
+        account = creators[account]
+        out.append(account)
+    return out
+
+
 def link(payer, seller, creators):
     """The kind of creation link between payer and seller, or None."""
     cp, cs = creators.get(payer), creators.get(seller)
@@ -50,6 +62,10 @@ def link(payer, seller, creators):
         return "payer_created_seller"
     if cp is not None and cp == cs:
         return "same_creator"
+    if seller in ancestors(payer, creators):
+        return "seller_above_payer"
+    if payer in ancestors(seller, creators):
+        return "payer_above_seller"
     return None
 
 
@@ -116,6 +132,15 @@ def fill_creators(network, accounts, cache, get=None, pause=0.15):
     return cache
 
 
+def fill_chains(network, accounts, cache, get=None, pause=0.15):
+    """fill_creators for `accounts`, then for the accounts that created them, up to STEPS levels."""
+    level = set(accounts)
+    for _ in range(STEPS):
+        fill_creators(network, level, cache, get, pause)
+        level = {cache[a] for a in level if cache[a] is not None}
+    return cache
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--network", required=True, choices=classify.NETWORKS)
@@ -130,7 +155,7 @@ def main(argv=None):
     cpath = os.path.join(d, "creators.json")
     cache = load_creators(cpath)
     try:
-        fill_creators(a.network, {x for p in payments for x in (p.payer, p.payee)}, cache)
+        fill_chains(a.network, {x for p in payments for x in (p.payer, p.payee)}, cache)
     except Exception as e:  # noqa: BLE001
         print(json.dumps({"error": f"{type(e).__name__}: {e}"[:300]}), file=sys.stderr)
         return 3

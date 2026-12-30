@@ -21,7 +21,9 @@ S2, P2, C2 = ("GB7THTEVT2T7CZQ5TFUOIQSI32XCJ7BHWS35OBTAI2V4FNL7BXZZ2GM2",
               "GBCVQCNFWPM3GDO4GPT4YEQ42ZHPY67QTJA3WN5ERQIKQDXKBX62SLNJ", "GCSY7S")
 IND = "GCEOU7BS"  # an independent payer (its creator funded neither side)
 CONTRACT = "CCOEGPMGIO77TWTXNBAW47UGHQYLCMBWKJELZFIPN6H7NDCE3GVOLKDC"  # contract payer seen on mainnet 21.12.2026
-REAL = {SELLER: "GBN6I2F3", PAYER: SELLER, S2: C2, P2: C2, IND: "GBQXHYYF", "GIND2": "GIND2FUNDER"}
+RELAY = "GD6ZLGJJ"  # the seller's own relay: created by PAYER, which SELLER created (Horizon, 20.12.2026)
+REAL = {SELLER: "GBN6I2F3", PAYER: SELLER, S2: C2, P2: C2, IND: "GBQXHYYF", "GIND2": "GIND2FUNDER",
+        **{top: None for top in ("GBN6I2F3", C2, "GBQXHYYF", "GIND2FUNDER")}}  # the walk up ends there in this table
 LISTED = {SELLER, S2}
 
 
@@ -49,6 +51,33 @@ class Link(unittest.TestCase):
     def test_unknown_creators_never_link(self):
         self.assertIsNone(links.link("GX", "GY", {"GX": None, "GY": None}))
         self.assertIsNone(links.link("GX", "GY", {}))
+        self.assertIsNone(links.link("GX", "GY", {"GX": "GP", "GP": None, "GY": None}))
+
+    def test_through_another_account(self):
+        chain = dict(REAL, **{RELAY: PAYER})
+        self.assertEqual(links.link(RELAY, SELLER, chain), "seller_above_payer")  # SELLER -> PAYER -> RELAY
+        self.assertEqual(links.link(SELLER, RELAY, chain), "payer_above_seller")
+        self.assertIsNone(links.link(RELAY, S2, chain))
+
+    def test_as_far_as_four_creations(self):
+        up = {f"G{i}": f"G{i + 1}" for i in range(9)}  # G1 created G0, G2 created G1, ...
+        self.assertEqual(links.ancestors("G0", up), ["G1", "G2", "G3", "G4"])
+        self.assertEqual(links.ancestors("G7", up), ["G8", "G9"])
+        self.assertEqual(links.ancestors("GX", up), [])
+        self.assertEqual([links.link("G0", f"G{i}", up) for i in (1, 2, 4, 5)],
+                         ["seller_created_payer", "seller_above_payer", "seller_above_payer", None])
+        self.assertEqual([links.link(f"G{i}", "G0", up) for i in (1, 2, 4, 5)],
+                         ["payer_created_seller", "payer_above_seller", "payer_above_seller", None])
+
+    def test_shared_ancestor_further_up_is_no_link(self):
+        # a service creates accounts for everybody; only one creator for both sides counts
+        up = {"GP": "GM", "GM": "GSERVICE", "GS": "GSERVICE", "GT": "GN", "GN": "GSERVICE"}
+        self.assertIsNone(links.link("GP", "GS", up))
+        self.assertIsNone(links.link("GP", "GT", up))
+        self.assertEqual(links.link("GM", "GS", up), "same_creator")
+
+    def test_closed_and_reopened_account_does_not_loop(self):
+        self.assertEqual(links.ancestors("GA", {"GA": "GB", "GB": "GA"}), ["GB", "GA", "GB", "GA"])
 
 
 class Creator(unittest.TestCase):
@@ -87,6 +116,22 @@ class Creator(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertEqual(cache, {SELLER: "GBN6I2F3", PAYER: SELLER})
 
+    def test_chains_read_level_by_level(self):
+        up = {f"G{i}": f"G{i + 1}" for i in range(9)}
+        get, calls = fake_get({a: [{"type": "create_account", "account": a, "funder": f}] for a, f in up.items()})
+        cache = links.fill_chains(NET, {"G0", "G1", "GNONE"}, {}, get=get, pause=0)
+        self.assertEqual([u.split("/accounts/")[1].split("/")[0] for u in calls], ["G0", "G1", "GNONE", "G2", "G3", "G4"])
+        self.assertEqual(cache, {"G0": "G1", "G1": "G2", "GNONE": None, "G2": "G3", "G3": "G4", "G4": "G5"})
+        links.fill_chains(NET, {"G0", "G1", "GNONE"}, cache, get=get, pause=0)
+        self.assertEqual(len(calls), 6)  # all of it came from the cache
+
+    def test_chain_goes_on_past_a_cached_account(self):
+        # caches written before 30.12.2026 hold the accounts but not who created their creators
+        get, calls = fake_get({"GTOP": [{"type": "create_account", "account": "GTOP", "funder": "GTOP2"}]})
+        self.assertEqual(links.fill_chains(NET, {PAYER}, {PAYER: SELLER, SELLER: "GTOP"}, get=get, pause=0),
+                         {PAYER: SELLER, SELLER: "GTOP", "GTOP": "GTOP2", "GTOP2": None})
+        self.assertEqual(len(calls), 2)
+
 
 class Summary(unittest.TestCase):
     def rows(self):
@@ -98,7 +143,8 @@ class Summary(unittest.TestCase):
         s = links.summarize(self.rows(), LISTED, REAL)
         # self, dust and relay rows are not x402 and are skipped
         self.assertEqual((s["x402"], s["x402_units"]), (7, "0.0120000"))
-        self.assertEqual(s["linked"], {"seller_created_payer": 3, "payer_created_seller": 0, "same_creator": 1})
+        self.assertEqual(s["linked"], {"seller_created_payer": 3, "payer_created_seller": 0, "same_creator": 1,
+                                       "seller_above_payer": 0, "payer_above_seller": 0})
         self.assertEqual(s["linked_units"], "0.0050000")
         self.assertEqual((s["independent"], s["independent_units"], s["independent_payers"]), (3, "0.0070000", 2))
         self.assertEqual(s["x402"], s["independent"] + sum(s["linked"].values()))
@@ -114,6 +160,11 @@ class Summary(unittest.TestCase):
         # an unknown creator of the seller hides the answer for its payers too, unless one of them created it
         s = links.summarize(self.rows(), LISTED, {k: v for k, v in REAL.items() if k != SELLER})
         self.assertEqual((s["independent"], s["linked"]["seller_created_payer"]), (0, 3))
+
+    def test_through_another_account_is_not_independent(self):
+        s = links.summarize(self.rows(), LISTED, dict(REAL, **{IND: "GMID", "GMID": SELLER}))
+        self.assertEqual((s["linked"]["seller_above_payer"], s["independent"], s["independent_payers"]), (2, 1, 1))
+        self.assertIn({"payer": IND, "seller": SELLER, "link": "seller_above_payer", "payments": 2}, s["linked_pairs"])
 
     def test_by_known_facilitator(self):
         fac = sorted(links.history.FACILITATORS[NET])[0]
@@ -197,6 +248,13 @@ class Main(unittest.TestCase):
         self.assertEqual((rc, err), (0, ""))
         self.assertEqual(json.loads(out)["contract_payer_payments"], 1)
         self.assertEqual(cache, dict(REAL, **{CONTRACT: None}))
+
+    def test_cli_reads_the_creators_of_creators(self):
+        get, calls = fake_get({"GMID": [{"type": "create_account", "account": "GMID", "funder": SELLER}]})
+        with mock.patch.object(links.horizon, "get", side_effect=get):
+            rc, out, err, cache, td = self.run_cli(self.rows_cli(), dict(REAL, **{IND: "GMID"}))
+        self.assertEqual((rc, len(calls), cache["GMID"]), (0, 1, SELLER))
+        self.assertEqual((json.loads(out)["independent"], json.loads(out)["linked"]["seller_above_payer"]), (0, 1))
 
     def test_cli_horizon_error(self):
         with mock.patch.object(links.horizon, "get", side_effect=OSError("HTTP Error 400: Bad Request")):

@@ -15,13 +15,15 @@ first, and sorts every successful `transfer` of Circle USDC into it:
 
 Then every settled payer gets one of three answers, from who created the two accounts (links.py):
 
-  linked       the seller created the payer, the payer created the seller, or one account created both;
+  linked       the seller created the payer, the payer created the seller, or one account created both; also when the
+               seller created an account that created the payer (or the other way round), up to links.STEPS creations;
   not_linked   both creators are known and none of the above holds;
   not_known    a creator could not be read: a contract (C...), an account Horizon shows no `create_account` for
                (public Horizon's history starts on 21.11.2025, read 29.12.2026), or a payer past --max-payers. Never counted
                as independent.
 
-The check looks one step back only: an account created through a middleman comes out as not_linked.
+The check sees who created an account, not who sent it money later, and a creator that both sides share only further
+up is not called a link.
 Exit 0 ok · 2 not a G... account address · 3 Horizon unreachable · 4 no such account on this network.
 """
 import argparse
@@ -128,7 +130,7 @@ def check(network, seller, max_pages=5, max_payers=40, get=horizon.get, pause=0.
     known = history.FACILITATORS[network]
     rows, pages, complete = crawl(network, seller, max_pages, get, pause)
     payers = settled_payers(seller, rows, known)[:max_payers]
-    creators = links.fill_creators(network, {seller, *payers}, {}, get, pause) if payers else {}
+    creators = links.fill_chains(network, {seller, *payers}, {}, get, pause) if payers else {}
     return dict(network=network, pages=pages, complete=complete, **report(seller, rows, creators, known))
 
 

@@ -288,7 +288,8 @@ async function wallets() {
 }
 
 const LINK_TEXT = { seller_created_payer: "no: the seller created this account",
-  payer_created_seller: "no: this account created the seller", same_creator: "no: one account created both" };
+  payer_created_seller: "no: this account created the seller", same_creator: "no: one account created both",
+  seller_above_payer: "no: the seller created it via others", payer_above_seller: "no: it created the seller via others" };
 const STATE_TEXT = { not_linked: "no link found", not_known: "not known: no creation record" };
 
 // the seller check in words; every number comes from seller.report

@@ -69,11 +69,21 @@ export function settledPayers(seller, rows, known) {
   return [...n.keys()].sort((a, b) => n.get(b) - n.get(a) || cmp(a, b));
 }
 
+const STEPS = 4; // links.STEPS
+
+function ancestors(account, creators) {
+  const out = [];
+  for (let a = creators[account] ?? null; a !== null && out.length < STEPS; a = creators[a] ?? null) out.push(a);
+  return out;
+}
+
 export function link(payer, seller, creators) {
   const cp = creators[payer] ?? null, cs = creators[seller] ?? null;
   if (cp !== null && cp === seller) return "seller_created_payer";
   if (cs !== null && cs === payer) return "payer_created_seller";
   if (cp !== null && cp === cs) return "same_creator";
+  if (ancestors(payer, creators).includes(seller)) return "seller_above_payer";
+  if (ancestors(seller, creators).includes(payer)) return "payer_above_seller";
   return null;
 }
 
@@ -142,9 +152,15 @@ export async function check(network, seller, getJSON, { maxPages = 5, maxPayers 
   const payers = settledPayers(seller, rows, known).slice(0, maxPayers);
   const creators = {};
   if (payers.length) {
-    for (const a of [...new Set([seller, ...payers])].sort(cmp)) {
-      onProgress(`reading who created ${Object.keys(creators).length + 1} of ${payers.length + 1} accounts`);
-      creators[a] = await creatorOf(network, a, getJSON);
+    let level = [seller, ...payers];
+    for (let step = 1; step <= STEPS; step++) { // the accounts, then who created them, and so on
+      level = [...new Set(level)].sort(cmp);
+      for (const [i, a] of level.entries()) {
+        if (a in creators) continue;
+        onProgress(`reading who created the accounts, step ${step} of at most ${STEPS}: ${i + 1} of ${level.length}`);
+        creators[a] = await creatorOf(network, a, getJSON);
+      }
+      level = level.map((a) => creators[a]).filter((a) => a !== null);
     }
   }
   return { network, pages, complete, ...report(seller, rows, creators, known) };

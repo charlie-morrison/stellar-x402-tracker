@@ -83,10 +83,17 @@ test("a seller the registry does not know is checked live", async () => {
   assert.deepEqual([three.pay, three.reason], [false, "TooFewIndependentPayers"]); // linked and unknown payers do not help
 });
 
+test("a payer the seller made through a middleman is not independent", async () => {
+  const h = horizon(UNKNOWN, { [UNKNOWN]: "GX", GA: "GMID", GMID: UNKNOWN, GB: "GY" });
+  const d = await checkSeller(UNKNOWN, { call: saved, now: soon, getJSON: h.getJSON });
+  assert.deepEqual([d.pay, d.reason, d.check.linked, d.check.independent_payers], [false, "TooFewIndependentPayers", 2, 1]);
+});
+
 test("an old check is renewed live, and stays a refusal when that fails", async () => {
   const now = () => checkedAt + 8 * DAY;
   const h = horizon(GOOD, { [GOOD]: "GX", GA: "GY", GB: "GZ" });
-  assert.deepEqual([(await checkSeller(GOOD, { call: saved, now, getJSON: h.getJSON })).source, h.asked.length], ["live", 4]);
+  assert.deepEqual([(await checkSeller(GOOD, { call: saved, now, getJSON: h.getJSON })).source, h.asked.length],
+    ["live", 7]); // one page of payments, three creators and who created those
   const d = await checkSeller(GOOD, { call: saved, now, getJSON: down });
   assert.deepEqual([d.pay, d.reason, d.source], [false, "CheckTooOld", "registry"]);
 });

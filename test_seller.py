@@ -152,6 +152,18 @@ class States(unittest.TestCase):
         self.assertEqual(r["not_known"], {"payments": 1, "usdc": "0.0100000", "payers": 1})
         self.assertFalse([u for u in h.calls if "/CWALLET/" in u])
 
+    def test_a_middleman_does_not_hide_the_seller(self):
+        """The seller creates GMID, GMID creates GA and GB2 (through GB); GC only shares a far ancestor with the seller."""
+        ops = [op(3, "GA", SELLER), op(2, "GB2", SELLER), op(1, "GC", SELLER)]
+        h = FakeHorizon({SELLER: ops}, {"GA": "GMID", "GB2": "GB", "GB": "GMID", "GMID": SELLER, "GC": "GD", "GD": "GTOP",
+                                        SELLER: "GY", "GY": "GTOP"})
+        r = check(h)
+        self.assertEqual({p["payer"]: p["link"] or p["state"] for p in r["payers"]},
+                         {"GA": "seller_above_payer", "GB2": "seller_above_payer", "GC": "not_linked"})
+        self.assertEqual((r["linked"]["payers"], r["not_linked"]["payers"]), (2, 1))
+        asked = [u.split("/accounts/")[1].split("/")[0] for u in h.calls if "order=asc" in u]
+        self.assertEqual(len(asked), len(set(asked)))  # one request per account
+
     def test_payers_past_the_cap_are_not_known(self):
         ops = [op(3, "GB", SELLER), op(2, "GB", SELLER), op(1, "GA", SELLER)]
         h = FakeHorizon({SELLER: ops}, {"GA": "G1", "GB": "G2", SELLER: "GY"})
