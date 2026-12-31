@@ -4,31 +4,31 @@
  "pages": 32,
  "complete": true,
  "totals": {
-  "other_sponsor": 710,
-  "facilitator": 594,
+  "other_sponsor": 714,
+  "facilitator": 596,
   "seller_paid": 3
  },
  "fee_payers": [
   {
    "fee_payer": "GD6ZLGJJYRWVZBXTG57YDUBATVKOHACYZYQUKMB6UH4EYYITLRCYZZSD",
    "kind": "other_sponsor",
-   "transfers": 673,
-   "usdc": "4.1880000",
+   "transfers": 676,
+   "usdc": "4.1910000",
    "payers": 15,
    "sellers": 1,
    "first": "2026-08-13T02:44:17Z",
-   "last": "2026-12-29T20:49:34Z",
+   "last": "2026-12-31T10:32:25Z",
    "example_tx": "8db90a936495e4a41c58a827d261c90c97d8a4955f645a11c84877593f818109"
   },
   {
    "fee_payer": "GA5SXMFJTUPTZRIEKM6XZLCYOZRMUEE6KGAHL3GXDBG64DYOUIWYIF3M",
    "kind": "facilitator",
-   "transfers": 594,
-   "usdc": "3.0310000",
+   "transfers": 596,
+   "usdc": "3.0340000",
    "payers": 11,
    "sellers": 8,
    "first": "2026-07-04T14:52:48Z",
-   "last": "2026-12-30T10:31:31Z",
+   "last": "2026-12-31T10:35:50Z",
    "example_tx": "0a29b8702ddcf92afd474c2aacca47ab198b686ce05f8243044ba1a2ae7a9fdf"
   },
   {
@@ -45,12 +45,12 @@
   {
    "fee_payer": "GDNEMVVIZENA2WNMGIBPFUNMIKTLDLUFUXKEIG6DYZWHJVFDSWICCFJY",
    "kind": "other_sponsor",
-   "transfers": 12,
-   "usdc": "0.0240000",
+   "transfers": 13,
+   "usdc": "0.0250000",
    "payers": 4,
    "sellers": 1,
    "first": "2026-11-28T01:20:39Z",
-   "last": "2026-12-26T12:00:20Z",
+   "last": "2026-12-31T10:35:30Z",
    "example_tx": "79689ffd480a7ebf818663d2d116fedd5ff2f856d8f20cc9dd8a6d6ac3597205"
   },
   {

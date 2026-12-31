@@ -1,8 +1,8 @@
 {
  "by_token": {
   "CA2OJKDEXUDJJYH7NM6I2VLMSDVWROYTBBEG5RDE66CAAKVXVURIURUQ": {
-   "payments": 623,
-   "volume_base_units": 308850000000
+   "payments": 680,
+   "volume_base_units": 312810000000
   },
   "CA7G3NOLRJ5OQFCRGSA2UPS2NRTQHJFO7ZBA2FGUMG4XCDEUO6A7U3XM": {
    "payments": 3,
@@ -21,8 +21,8 @@
    "volume_base_units": 35000000
   },
   "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU": {
-   "payments": 279,
-   "volume_base_units": 67860000
+   "payments": 426,
+   "volume_base_units": 104210000
   },
   "CASESU6WBCFJH5EOVS437ZYLC5EXAJCUTWR423HOKANFVL7H3PGG7OA2": {
    "payments": 4,
@@ -53,8 +53,8 @@
    "volume_base_units": 120000
   },
   "CB5OL4YWJDM2PC5WXYZQBAINF2NQTICAO3D4AW4PHY5A5HV6HX5CVNUQ": {
-   "payments": 38,
-   "volume_base_units": 425967
+   "payments": 39,
+   "volume_base_units": 434184
   },
   "CB6EYOQXL43PHG3URDVWE34WU7PBC62QU74MH4P3CLKGBUOUWMOE77WY": {
    "payments": 4,
@@ -67,6 +67,10 @@
   "CBFMQEV265JKRNRVWAQUGTRQXIKRXKY5LATZ2HTYFAOIIEQ2WFHUTBLK": {
    "payments": 11,
    "volume_base_units": 649200
+  },
+  "CBHOC3OEXXXH6TXSRQSUGNPSTSAPOXAMCYHUP54FR75B6CDW7YJJYKRE": {
+   "payments": 1,
+   "volume_base_units": 6523960
   },
   "CBOGGV54VPSCI3SOWT4HA3AAO25QHZDELHGSMXWNHNO5RX6GSW45OWKA": {
    "payments": 2,
@@ -81,8 +85,8 @@
    "volume_base_units": 120000000
   },
   "CCGDQHQJ5WIQU7SPWNVJJNFGJZIREYBBRGYUWCXUYGBI2EJSWSPW2AI5": {
-   "payments": 53,
-   "volume_base_units": 33250000
+   "payments": 56,
+   "volume_base_units": 33600000
   },
   "CCHOIXRUZFAY3DZQCHQ7WMG4IL6JVM35KIHMKKY4EHDF572RSG62HGJK": {
    "payments": 3,
@@ -137,29 +141,29 @@
    "volume_base_units": 357500000
   },
   "USDC": {
-   "payments": 1292,
-   "volume": "306.8750593"
+   "payments": 1330,
+   "volume": "308.2900628"
   },
   "XLM": {
-   "payments": 1274,
-   "volume": "746.1560652"
+   "payments": 1354,
+   "volume": "754.6834222"
   }
  },
- "channels_opened": 5743,
- "channels_settled": 3704,
+ "channels_opened": 6038,
+ "channels_settled": 4031,
  "first_open": "2026-12-13T06:04:32Z",
- "funders": 2807,
+ "funders": 2919,
  "gaps": 0,
- "last_payment": "2026-12-30T12:03:27Z",
+ "last_payment": "2026-12-31T12:29:02Z",
  "ledgers_scanned": [
   [
    6214882,
-   6521708
+   6539341
   ]
  ],
  "network": "stellar:testnet",
- "payments": 3756,
- "recipients": 1152,
- "updated": "2026-12-30T12:03:31Z",
+ "payments": 4083,
+ "recipients": 1177,
+ "updated": "2026-12-31T12:32:54Z",
  "withdraw_unmatched": 108
 }
