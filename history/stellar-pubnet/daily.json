@@ -2551,17 +2551,32 @@
  },
  "2026-12-31": {
   "network": "stellar:pubnet",
-  "raw": 4,
+  "raw": 6,
   "self": 0,
   "dust": 0,
-  "x402": 4,
+  "x402": 6,
   "relay": 0,
-  "clean": 4,
-  "clean_volume": "0.0050000",
-  "x402_volume": "0.0050000",
+  "clean": 6,
+  "clean_volume": "0.0070000",
+  "x402_volume": "0.0070000",
+  "relay_volume": "0.0000000",
+  "payers": 2,
+  "payees": 4,
+  "contract_payers": 0
+ },
+ "2027-01-01": {
+  "network": "stellar:pubnet",
+  "raw": 3,
+  "self": 0,
+  "dust": 0,
+  "x402": 3,
+  "relay": 0,
+  "clean": 3,
+  "clean_volume": "0.0240000",
+  "x402_volume": "0.0240000",
   "relay_volume": "0.0000000",
   "payers": 1,
-  "payees": 4,
+  "payees": 2,
   "contract_payers": 0
  }
 }

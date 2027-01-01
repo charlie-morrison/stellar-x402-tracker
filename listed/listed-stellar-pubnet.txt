@@ -1,4 +1,4 @@
-# x402 payTo addresses on stellar:pubnet listed in the CDP Bazaar (58518 resources read, 2026-12-31 12:32 UTC)
+# x402 payTo addresses on stellar:pubnet listed in the CDP Bazaar (59326 resources read, 2027-01-01 12:59 UTC)
 # one address per line; the '#' lines above an address name the resources that pay it
 #   https://api.agentweather.io/v1/decide/cheapest-model
 #   https://api.agentweather.io/v1/price-index
@@ -1346,6 +1346,8 @@ GCKTH26VNR4H4WLCXS5DX6563XRQQXWP5QKQWFD6CHOGTZJ2N5GKBU2L
 #   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/stellar/rwa-trust
 #   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/tls-check
 #   https://os-agent-data-api.mechatomic1.workers.dev/api/v1/url-check
+#   https://os.overloadstudio.ca/api/v1/crypto/stablecoin-health
+#   https://os.overloadstudio.ca/api/v1/pqc/tls-check
 #   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/agriculture/global
 #   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/carrier-trust
 #   https://pw-agent-data-api.mechatomic1.workers.dev/api/v1/central-banks/global
